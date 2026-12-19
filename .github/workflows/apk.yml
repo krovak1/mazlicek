@@ -29,8 +29,6 @@ jobs:
           case "$GITHUB_REF_NAME" in v*) export VERZE="${GITHUB_REF_NAME#v}";; esac
           chmod +x gradlew && ./gradlew --no-daemon :app:assembleRelease
       - run: cp app/build/outputs/apk/release/app-release.apk Mazlicek.apk
-      - uses: actions/upload-artifact@v4
-        with: { name: "${{ startsWith(github.ref, 'refs/tags/') && 'Mazlicek' || 'Mazlicek-zkusebni' }}", path: Mazlicek.apk }
       - name: Release
         if: startsWith(github.ref, 'refs/tags/')
         env: { GH_TOKEN: '${{ github.token }}' }
