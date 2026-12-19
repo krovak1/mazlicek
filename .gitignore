@@ -1,0 +1,5 @@
+klic/
+build/
+.gradle/
+local.properties
+*.apk

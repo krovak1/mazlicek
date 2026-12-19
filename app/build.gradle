@@ -1,0 +1,37 @@
+plugins { id 'com.android.application' }
+
+def klic = new Properties()
+def klicSoubor = rootProject.file('klic/klic.properties')
+if (klicSoubor.exists()) klicSoubor.withInputStream { klic.load(it) }
+
+android {
+    namespace 'cz.krovak.mazlicek'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'cz.krovak.mazlicek'
+        minSdk 26
+        targetSdk 35
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger())
+        versionName(System.getenv('VERZE') ?: '1.0.0')
+    }
+    signingConfigs {
+        if (klic.heslo) release {
+            storeFile rootProject.file('klic/mazlicek.p12')
+            storeType 'PKCS12'
+            storePassword klic.heslo
+            keyAlias 'mazlicek'
+            keyPassword klic.heslo
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig klic.heslo ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint { abortOnError false; checkReleaseBuilds false }
+}

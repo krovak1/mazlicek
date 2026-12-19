@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="pozadi">#FFE6C2</color>
+    <color name="ikona">#A9D98A</color>
+    <style name="Hra" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/pozadi</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>

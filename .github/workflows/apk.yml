@@ -1,0 +1,37 @@
+name: APK
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Podpisový klíč
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          KLIC: ${{ secrets.MAZLICEK_KLIC }}
+          HESLO: ${{ secrets.MAZLICEK_HESLO }}
+        run: |
+          if [ -z "$KLIC" ] || [ -z "$HESLO" ]; then echo "::error::Chybí podpisový klíč. Spusť skript nahraj_na_git."; exit 1; fi
+          mkdir -p klic
+          echo "$KLIC" | base64 -d > klic/mazlicek.p12
+          echo "heslo=$HESLO" > klic/klic.properties
+      - name: Sestavení
+        run: |
+          case "$GITHUB_REF_NAME" in v*) export VERZE="${GITHUB_REF_NAME#v}";; esac
+          chmod +x gradlew && ./gradlew --no-daemon :app:assembleRelease
+      - run: cp app/build/outputs/apk/release/app-release.apk Mazlicek.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ startsWith(github.ref, 'refs/tags/') && 'Mazlicek' || 'Mazlicek-zkusebni' }}", path: Mazlicek.apk }
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/')
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release create "$GITHUB_REF_NAME" Mazlicek.apk --repo "$GITHUB_REPOSITORY" --title "Mazlíček $GITHUB_REF_NAME" --notes "Stáhněte Mazlicek.apk a otevřete ho v telefonu nebo tabletu. Bez reklam, bez nákupů, bez internetu." || gh release upload "$GITHUB_REF_NAME" Mazlicek.apk --repo "$GITHUB_REPOSITORY" --clobber
