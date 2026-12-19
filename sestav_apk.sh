@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sestaví APK přímo na tomto počítači (potřebuje Javu 17 a Android SDK z Android Studia).
+# Sestaví APK přímo na tomto počítači (potřebuje Javu 17 až 25 a Android SDK z Android Studia).
 set -e
 cd "$(dirname "$0")"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"
