@@ -176,14 +176,16 @@ def zahrada():
         x=random.uniform(-4,4); y=random.uniform(-1.6,2.9)
         if abs(x)<1.5 and y<1.2: continue
         q=mat(cs[i%5],.7,.2); cyl((x,y,.1),.018,.26,'#4fa04a',bev=0); [ell((x+.07*math.cos(t),y-.02,.25+.07*math.sin(t)),(.055,.03,.055),q) for t in [j*1.2566 for j in range(5)]]; ell((x,y-.05,.25),.04,'#ffbf2e')
+exec(open('/home/claude/pet/nove.py').read())
 SZ={'bryle':2.3,'kulate':2.3}
-HATS=('narozeninova','koruna','ksiltovka','masle','kouzelnik','venecek','kulich')
+HATS=('santa','kovboj','narozeninova','koruna','ksiltovka','masle','kouzelnik','venecek','kulich')
 for n in NAMES:
     bpy.ops.wm.read_factory_settings(use_empty=True); globals()[n]()
     if MODE=='vec':
         S=scene(RES,SPP,RES,RES); S.render.film_transparent=True; world('#ffffff',.8); area((-3,-4,4.5),330,2.5); area((4,-3,1),90,3,'#dcecff'); area((1,3.5,4),260,2)
         if n in HATS: cam((0,-6,1.1),(0,0,.4),ortho=2.0)
         elif n in SZ: cam((0,-6,.4),(0,0,0),ortho=SZ[n])
+        elif n in('postel','perina','girlanda'): cam((0,-6,.7),(0,0,-.2 if n!='girlanda' else 0),ortho=2.4)
         elif n=='motylek': cam((0,-6,.4),(0,0,0),ortho=1.3)
         else: cam((0,-6,.9),(0,0,0),ortho=2.1)
     else:

@@ -1,177 +1,148 @@
 'use strict';
-const $=q=>document.querySelector(q),IMG='img/',V=n=>IMG+'vec/'+n+'.webp',omez=(x,a,b)=>Math.max(a,Math.min(b,x)),nah=(a,b)=>a+Math.random()*(b-a),vyb=a=>a[Math.random()*a.length|0];
-const ZV={
- pes:{j:'Bertík',ma:['kost','syr'],vyska:1.45,b:'#a9d98a',nota:392},
- kocka:{j:'Micka',ma:['ryba','mleko'],vyska:1.6,b:'#f7a9c0',nota:523},
- kralik:{j:'Ušák',ma:['mrkev','jahoda'],vyska:1.7,b:'#f8d873',nota:659},
- panda:{j:'Rézka',ma:['bambus','jablko'],vyska:1.5,b:'#8fd3c8',nota:330},
- krecek:{j:'Křupka',ma:['seminko','susenka'],vyska:1.85,b:'#9ccbf0',nota:784},
- dracek:{j:'Fíček',ma:['chilli','meloun'],vyska:1.3,b:'#b9a6ee',nota:262}};
-const JIDLA=['kost','ryba','mrkev','bambus','seminko','chilli','jablko','banan','meloun','jahoda','mleko','syr','susenka'];
-const OBL={masle:['h',0],narozeninova:['h',10],kulate:['o',10],motylek:['k',15],ksiltovka:['h',15],venecek:['h',20],bryle:['o',20],kulich:['h',25],kouzelnik:['h',35],koruna:['h',50]};
-const POT={jidlo:['jablko','#ff8f6b',12],cistota:['mydlo','#4aa8e0',7],energie:['mesic','#f5b93a',9],radost:['srdce','#ff6f91',11]};
-const POKOJE={kuchyn:'jablko',koupelna:'vana',obyvak:'mikrofon',loznice:'mesic',zahrada:'ovladac'};
-// ---------- uložený stav ----------
-const KLIC='mazlicek1';let S;
-const novy=()=>({z:null,hv:5,obl:['masle'],na:{},st:{},nast:{limit:0,zvuk:true,mik:true},dnes:{d:'',s:0,plus:0}});
-try{S=Object.assign(novy(),JSON.parse(localStorage.getItem(KLIC)||'{}'))}catch(e){S=novy()}
-const uloz=()=>{if(S.z)S.st[S.z].t=Date.now();try{localStorage.setItem(KLIC,JSON.stringify(S))}catch(e){}};
-const P=()=>S.st[S.z];
-function dozen(){const p=P(),h=omez((Date.now()-p.t)/36e5,0,72);for(const k in POT)if(!(p.spi&&k=='energie'))p[k]=Math.max(Math.min(p[k],15),p[k]-POT[k][2]*h);if(p.spi){p.energie=Math.min(100,p.energie+h*400);if(p.energie>=100)p.spi=false}p.t=Date.now()}
-// ---------- obrázky ----------
-const cache={};const obr=u=>cache[u]||(cache[u]=new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=u}));
-const vec={};for(const n of [...JIDLA,...Object.keys(OBL),'mydlo','sprcha','micek','srdce','hvezda','bublina','deka','polstar','mesic'])obr(V(n)).then(i=>vec[n]=i);
-const rooms={};
-let A=null; // načtené zvířátko
-async function nacti(z){const m=DATA[z],o={m,z,e:{},p:{}};const L=async n=>obr(`${IMG}z/${z}_${n}.webp`);
- o.base=await L('idle_base');o.up=await L('up_base');
- await Promise.all(Object.keys(m.patch).map(async k=>{const i=await L('idle_'+k);if(!i)return;const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d');x.drawImage(i,0,0);x.globalCompositeOperation='destination-in';const w=c.width,h=c.height,f=Math.min(w,h)*.09;
-  for(const [x1,y1]of[[w,0],[0,h]]){const g=x.createLinearGradient(0,0,x1,y1),q=f/(x1||y1);g.addColorStop(0,'#0000');g.addColorStop(q,'#000');g.addColorStop(1-q,'#000');g.addColorStop(1,'#0000');x.fillStyle=g;x.fillRect(0,0,w,h)}
-  o.p[k]=[c,...m.patch[k]]}));return o}
-// ---------- plátno ----------
-const cv=$('#c'),g=cv.getContext('2d');let W=0,H=0,D=1,RH=0,fy=0;
-const tmp=document.createElement('canvas'),tg=tmp.getContext('2d');
-function rozmer(){D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;const p=$('#panel').hidden&&$('#satnik').hidden?0:(($('#panel').hidden?$('#satnik'):$('#panel')).offsetHeight-26);RH=H-p;fy=RH*.91}
-addEventListener('resize',()=>{rozmer()});
-// ---------- herní stav ----------
-let pokoj='obyvak',rezim='vyber',hra=null,cast=[],pena=[],T=0;
-const M={pust:'smile',pustDo:0,oci:'open',ociDo:0,poza:'idle',pozaDo:0,blik:2,kouk:0,vlna:0,vlnaV:0,skok:0,skokV:0,kolo:0,uroven:0,mluvi:false,slysi:false,zvyk:0,x:0,smer:0};
-const tvar=(o,p,d)=>{if(o){M.oci=o;M.ociDo=T+d}if(p){M.pust=p;M.pustDo=T+d}};
-const raduj=(d=1.2)=>{M.poza='up';M.pozaDo=T+d;M.vlnaV+=9};
+let rezim='vyber',tah=null,mic=null,ji=0,hladil=0,dar=null,cistZ=0,hraK=null,pauza=false;const cekani=new Set();
+const pozdeji=(f,ms)=>{const i=setTimeout(()=>{cekani.delete(i);f()},ms);cekani.add(i);return i};const zrusCekani=()=>{cekani.forEach(clearTimeout);cekani.clear()};
+const mery=()=>{if(!S.z||!P())return;const p=P();document.querySelectorAll('.mira').forEach(e=>{const v=p[e.dataset.k];e.style.setProperty('--v',v+'%');e.classList.toggle('malo',v<25)})};
 const pricti=(k,v)=>{const p=P();p[k]=omez(p[k]+v,0,100);mery()};
-const hvezdy=n=>{S.hv+=n;$('#hvezdy b').textContent=S.hv;uloz()};
-function castice(n,x,y,k,o={}){for(let i=0;i<n;i++)cast.push({x:x+nah(-30,30),y:y+nah(-20,20),vx:nah(-60,60),vy:nah(-150,-60),r:nah(.6,1.2)*(o.r||26),k,t:0,z:nah(1,1.7)})}
-// měřítko a poloha zvířátka
-function geo(){const m=A.m,uz=Math.min(RH*(W>RH?.70:.60),W*1.02),s=uz/(m.h*.80)*(ZV[A.z].vyska/1.5)*(A.z=='krecek'?.92:1);return{s,x:W/2+M.x-m.feet[0]*s,y:fy-m.feet[1]*s-M.skok}}
-const bod=k=>{const q=geo(),p=A.m[k];return{x:q.x+p[0]*q.s,y:q.y+p[1]*q.s}};
-function slozZvire(){const m=A.m,nad=Math.round(m.h*.16);if(tmp.width!=m.w||tmp.height!=m.h+nad){tmp.width=m.w;tmp.height=m.h+nad}tg.setTransform(1,0,0,1,0,nad);tg.clearRect(0,-nad,m.w,m.h+nad);const p=P(),up=M.poza=='up';
- tg.drawImage(up?A.up:A.base,0,0,m.w,m.h);
- if(!up){const e=A.p['e_'+M.oci];if(e&&M.oci!='open')tg.drawImage(...e);const u=A.p['m_'+M.pust];if(u&&M.pust!='smile')tg.drawImage(...u)}
- // špína
- const sp=omez((62-p.cistota)/50,0,1);if(sp>0){tg.globalCompositeOperation='source-atop';const u=m.unit;[[-.45,.35,.17],[.35,.75,.15],[-.2,.95,.2],[.55,-.1,.13],[-.28,1.35,.14],[.22,1.2,.17],[-.62,-.15,.11]].forEach(([x,y,r],i)=>{if(i/7>sp)return;const X=m.nose[0]+x*u,Y=m.nose[1]+y*u,gr=tg.createRadialGradient(X,Y,0,X,Y,r*u);gr.addColorStop(0,'rgba(88,58,34,.62)');gr.addColorStop(.6,'rgba(98,66,40,.45)');gr.addColorStop(1,'rgba(98,66,40,0)');tg.fillStyle=gr;tg.beginPath();tg.ellipse(X,Y,r*u*1.25,r*u*.8,i,0,7);tg.fill()});tg.globalCompositeOperation='source-over'}
- // oblečky
- const na=S.na[A.z]||{};const u=m.unit;
- if(na.k&&vec[na.k]){const w=u*.86;tg.drawImage(vec[na.k],m.neck[0]-w/2,m.neck[1]-w/2+u*.03,w,w)}
- if(na.o&&vec[na.o]){const d=m.eyeR[0]-m.eyeL[0],w=d*2.3;tg.drawImage(vec[na.o],(m.eyeL[0]+m.eyeR[0])/2-w/2,(m.eyeL[1]+m.eyeR[1])/2-w/2,w,w)}
- if(na.h&&vec[na.h]){const w=u*(na.h=='ksiltovka'||na.h=='kulich'?2.25:na.h=='masle'?1.6:1.75);tg.drawImage(vec[na.h],m.top[0]-w/2,m.top[1]-w*.7+u*(na.h=='kulich'||na.h=='ksiltovka'?.16:.07),w,w)}
- for(const b of pena){const gr=tg.createRadialGradient(b.x-b.r*.3,b.y-b.r*.3,b.r*.1,b.x,b.y,b.r);gr.addColorStop(0,'#fff');gr.addColorStop(.75,'#f2fbff');gr.addColorStop(1,'#cfeaf6');tg.fillStyle=gr;tg.beginPath();tg.arc(b.x,b.y,b.r,0,7);tg.fill()}
- return nad}
-function kresliZvire(){const nad=slozZvire(),m=A.m,q=geo(),spi=P().spi&&pokoj=='loznice'&&rezim=='doma';
- const d=Math.sin(T*2.1)*.008+M.kolo*.05,sy=1+d-Math.abs(M.skokV)*0,sx=1-d*.7;
- if(!spi){const st=1-omez(M.skok/(RH*.3),0,.6);g.fillStyle='rgba(50,35,60,.22)';g.beginPath();g.ellipse(W/2+M.x,fy+2,m.unit*q.s*.62*st,m.unit*q.s*.12*st,0,0,7);g.fill()}
- const N=46,vh=tmp.height/N,nohy=m.feet[1]+nad,X0=W/2+M.x;
- for(let i=0;i<N;i++){const yy=i*vh,v=omez((nohy-yy)/nohy,0,1),of=(M.vlna*v*v+Math.sin(T*1.3)*1.6*v)*q.s*2.2;
-  const dy=fy-M.skok-(nohy-yy)*q.s*sy;g.drawImage(tmp,0,yy,m.w,Math.min(vh+.8,tmp.height-yy),X0-m.feet[0]*q.s*sx+of,dy,m.w*q.s*sx,(vh+.8)*q.s*sy)}}
-function pozadi(n){const r=RH,por=W/r<.82,k=(por?'p':'l')+'/'+n;if(!rooms[k]){rooms[k]=1;obr(IMG+k+'.webp').then(i=>rooms[k]=i)}const i=rooms[k];if(!i||i===1){g.fillStyle='#ffe6c2';g.fillRect(0,0,W,H);return}const s=Math.max(W/i.width,r/i.height);g.drawImage(i,(W-i.width*s)/2,r-i.height*s,i.width*s,i.height*s);if(r<H){g.fillStyle='#fffaf2';g.fillRect(0,r,W,H-r)}}
-function bublinaPrani(k){const b=bod('top'),r=Math.min(W,H)*.075,x=omez(b.x+r*3,r*1.3,W-r*1.3),y=Math.max(b.y-r*.7,r*2.6);g.fillStyle='#fff';g.beginPath();g.arc(x,y+Math.sin(T*2)*4,r*1.15,0,7);g.moveTo(x-r,y+r*1.1);g.arc(x-r*1.25,y+r*1.1,r*.26,0,7);g.moveTo(x-r*1.5,y+r*1.55);g.arc(x-r*1.65,y+r*1.55,r*.14,0,7);g.fill();const i=vec[k];if(i)g.drawImage(i,x-r*.8,y+Math.sin(T*2)*4-r*.8,r*1.6,r*1.6)}
-// ---------- smyčka ----------
-let minule=0,ulozeno=0,hlad=0;
-function krok(ms){requestAnimationFrame(krok);const dt=Math.min(.05,(ms-minule)/1000||0);minule=ms;T+=dt;if(rezim=='vyber'||!A)return;
- const p=P();if(!document.hidden){casomira(dt);if(rezim=='doma')for(const k in POT)if(!(p.spi&&k=='energie'))p[k]=Math.max(Math.min(p[k],15),p[k]-POT[k][2]*dt/1200)}
- if(T-ulozeno>4){ulozeno=T;uloz();mery()}
- // pružina
- M.vlnaV+=(-M.vlna*190-M.vlnaV*5.5)*dt;M.vlna+=M.vlnaV*dt*6;M.vlna=omez(M.vlna,-26,26);if(M.skok>0||M.skokV>0){M.skokV-=1900*dt;M.skok+=M.skokV*dt;if(M.skok<=0){M.skok=0;M.skokV=0;M.kolo=-1.2}}M.kolo*=Math.pow(.002,dt);
- vyraz(dt);
- for(const c of cast){c.t+=dt;c.x+=c.vx*dt;c.y+=c.vy*dt;c.vy+=60*dt}cast=cast.filter(c=>c.t<c.z);
- g.setTransform(D,0,0,D,0,0);
- if(rezim=='hra'&&hra&&hra.kresli){hra.krok(dt);if(hra)hra.kresli()}else if(rezim=='hra'){pozadi('zahrada')}else domaKresli(dt);
- for(const c of cast){const i=vec[c.k];g.globalAlpha=omez((c.z-c.t)*2,0,1);if(c.txt){g.fillStyle='#fff6d8';g.font=`${c.r*1.4}px P`;g.fillText(c.txt,c.x,c.y)}else if(i)g.drawImage(i,c.x-c.r,c.y-c.r,c.r*2,c.r*2);g.globalAlpha=1}}
-function vyraz(dt){const p=P(),spi=p.spi&&rezim=='doma';if(M.poza=='up'&&T>M.pozaDo)M.poza='idle';
- M.blik-=dt;if(M.blik<-.13)M.blik=nah(1.8,5);M.zvyk-=dt;if(M.zvyk<0){M.zvyk=nah(2,5);M.kouk=Math.random()<.55?0:vyb([-1,1])}
- if(T>M.ociDo)M.oci=spi?'closed':M.blik<0?'closed':p.energie<25?'half':M.kouk<0?'left':M.kouk>0?'right':'open';
- if(M.mluvi){M.pust=M.uroven>.45?'wide':M.uroven>.2?'open':M.uroven>.06?'mid':'smile'}
- else if(T>M.pustDo){const z=Math.min(p.jidlo,p.radost,p.cistota);M.pust=!spi&&z<22?'sad':'smile';if(!spi&&p.energie<25&&rezim=='doma'&&Math.random()<dt*.07){tvar('closed','wide',1.2);Zvuk.ziv()}}}
-function domaKresli(dt){pozadi(pokoj);const p=P(),spi=p.spi&&pokoj=='loznice';
- if(spi){const n=bod('eyeL'),c=bod('nose'),u=A.m.unit*geo().s;if(vec.polstar)g.drawImage(vec.polstar,W/2-u*1.55,c.y-u*1.55,u*3.1,u*3.1)}
- kresliZvire();
- if(spi){const c=bod('neck'),u=A.m.unit*geo().s;if(vec.deka){const w=u*3.1;const y=c.y-w*.15;g.drawImage(vec.deka,W/2-w/2,y,w,Math.max(w*.9,RH-y+40))}g.fillStyle='rgba(25,20,70,.38)';g.fillRect(0,0,W,RH);
-  p.energie=Math.min(100,p.energie+dt*1.6);if(Math.random()<dt*.9){const b=bod('top');cast.push({x:b.x+30,y:b.y+30,vx:18,vy:-45,r:nah(16,30),txt:'Z',t:0,z:2.4})}if(p.energie>=100){vzbud()}}
- else{const k=Object.keys(POT).sort((a,b)=>p[a]-p[b])[0];if(p[k]<38&&!M.mluvi&&!tah)bublinaPrani(k=='jidlo'?ZV[A.z].ma[0]:k=='radost'?'micek':POT[k][0])}
- if(mic)krokMice(dt);
- if(M.slysi&&!M.mluvi){const b=bod('top');g.strokeStyle='#9b6be0';g.lineWidth=7;g.lineCap='round';for(let i=0;i<7;i++){const h=8+Math.abs(Math.sin(T*5+i))*10+M.uroven*70*Math.abs(Math.sin(i*2.3+T*9));const x=W/2-48+i*16,y=Math.max(110,RH*.2);g.beginPath();g.moveTo(x,y-h/2);g.lineTo(x,y+h/2);g.stroke()}}
- if(pokoj=='koupelna'&&tah&&tah.k=='sprcha'){g.strokeStyle='#8fd8f5';g.lineWidth=4;g.lineCap='round';for(let i=0;i<12;i++){const x=tah.x-62+nah(-30,30),y=tah.y+20+((T*900+i*61)%220);g.beginPath();g.moveTo(x,y);g.lineTo(x,y+18);g.stroke()}}}
-// ---------- ovládání ----------
-function mery(){if(!S.z)return;const p=P();document.querySelectorAll('.mira').forEach(e=>{const v=p[e.dataset.k];e.style.setProperty('--v',v+'%');e.classList.toggle('malo',v<25)})}
+const hvezdy=n=>{S.hv=Math.max(0,S.hv+n);$('#hvezdy b').textContent=S.hv;uloz()};
+// ---------- růst ----------
+function pece(n){const p=P();p.bod=(p.bod||0)+n;const v=p.vek||0;if(v<2&&p.bod>=VEK[v+1][0]&&p.vekD!=den()&&rezim=='doma'&&!p.spi){p.vekD=den();Zvuk.hraj('roste');zahraj('prekvapeni');pozdeji(()=>{p.vek=v+1;uloz();konfety();Zvuk.hraj('fanfara');raduj();okenko(`<h2>${ZV[S.z].j} ${v?'už je velké zvířátko':ZV[S.z].f?'vyrostla':'vyrostl'}!</h2><img class="vec2" src="img/k/${S.z}.webp" style="border-radius:30px" alt="">`,10)},900)}}
+function okenko(html,hv,dal){const v=$('#vysledek');v.innerHTML=`<div class="okno">${html}${hv?`<div class="zisk"><img src="${V('hvezda')}" alt="">+${hv}</div>`:''}<button class="tlac">Dál</button></div>`;v.hidden=false;if(hv)hvezdy(hv);v.querySelector('button').onclick=()=>{Zvuk.hraj('klik');v.hidden=true;dal&&dal()}}
+// ---------- nápověda ručičkou ----------
+let NAP=null;const napoveda=(k,fn)=>{if(S.vid[k]){NAP=null;return}NAP={k,fn,od:T+1.2}},hotovo=k=>{if(NAP&&NAP.k==k)NAP=null;if(!S.vid[k]){S.vid[k]=1;uloz()}};
+const stred=e=>{const r=e&&e.getBoundingClientRect();return r&&r.width?[r.left+r.width/2,r.top+r.height/2]:null},bodA=k=>{const b=bod(k);return[b.x,b.y]};
+function kresliNapovedu(){const r=$('#ruka'),c=NAP&&T>NAP.od&&!tah&&$('#vysledek').hidden?NAP.fn():null;if(!c||c.some(x=>!x)){r.hidden=true;return}r.hidden=false;const t=((T-NAP.od)%2.1)/2.1;let x,y,s=1;if(c.length==1){[x,y]=c[0];s=1-.16*Math.max(0,S0(t*Math.PI*4));y+=6*S0(t*Math.PI*4)}else{const q=omez((t-.15)/.6,0,1),e=q*q*(3-2*q),n=(c.length-1)*e,i=Math.min(c.length-2,n|0),f=n-i;x=c[i][0]+(c[i+1][0]-c[i][0])*f;y=c[i][1]+(c[i+1][1]-c[i][1])*f;r.style.opacity=t<.1?t*10:t>.88?(1-t)*8:1}if(c.length==1)r.style.opacity=1;r.style.left=x+'px';r.style.top=y+'px';r.style.transform=`rotate(-12deg) scale(${s})`}
+// ---------- lišty ----------
 $('#mery').innerHTML=Object.entries(POT).map(([k,[i,b]])=>`<div class="mira" data-k="${k}" style="--b:${b}"><span><img src="${V(i)}" alt=""></span></div>`).join('');
 $('#nav').innerHTML=Object.entries(POKOJE).map(([k,i])=>`<button data-k="${k}" aria-label="${k}"><img src="${V(i)}" alt=""></button>`).join('');
-$('#nav').onclick=e=>{const b=e.target.closest('button');if(b){Zvuk.klik();jdi(b.dataset.k)}};
-function jdi(k){if(P().spi&&k!='loznice')vzbud(true);if(k!='obyvak')Hlas.stop();pokoj=k;mic=null;$('#satnik').hidden=true;$('#panel').hidden=false;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('je',b.dataset.k==k));
- const t=$('#tac');t.innerHTML='';const pr=(i,f,tl=true)=>{const b=document.createElement('button');b.className='vec'+(tl?' tl':'');b.innerHTML=`<img src="${V(i)}" alt="${i}">`;b.dataset.i=i;if(tl)b.onclick=()=>{Zvuk.klik();f(b)};else tahat(b,i);t.append(b);return b};
- if(k=='kuchyn')[...ZV[S.z].ma,...JIDLA.filter(j=>!ZV[S.z].ma.includes(j))].forEach(j=>pr(j,0,false));
- if(k=='koupelna'){pr('mydlo',0,false);pr('sprcha',0,false)}
- if(k=='obyvak'){if(S.nast.mik)pr('mikrofon',b=>Hlas.prepni()).id='bMik';pr('rameno',satnik);pr('micek',hodMic)}
- if(k=='loznice')pr('lampa',()=>P().spi?vzbud():uspi());
- if(k=='zahrada'){pr('micek',hodMic);pr('jahoda',()=>hraj('chytani'));pr('bublina',()=>hraj('bubliny'));pr('srdce',()=>hraj('pexeso'));pr('mikrofon',()=>hraj('sbor'))}
- rozmer();mery();uloz()}
-let tah=null;
-function tahat(b,k){b.addEventListener('pointerdown',e=>{const x0=e.clientX,y0=e.clientY;let bezi=k=='mydlo'||k=='sprcha';const start=ev=>{bezi=true;tah={k,x:ev.clientX,y:ev.clientY,el:Object.assign(document.createElement('img'),{src:V(k),className:'tah'})};document.body.append(tah.el);posun(ev)};
-  b.style.touchAction='none';const pohyb=ev=>{if(!tah&&(y0-ev.clientY>12||(bezi&&Math.hypot(ev.clientX-x0,ev.clientY-y0)>6)))start(ev);if(tah){ev.preventDefault();posun(ev)}else if(!bezi)$('#tac').scrollLeft-=ev.movementX||0};
-  const konec=ev=>{removeEventListener('pointermove',pohyb);removeEventListener('pointerup',konec);removeEventListener('pointercancel',konec);if(tah){tah.el.remove();const t=tah;tah=null;pust(t)}else if(Math.hypot(ev.clientX-x0,ev.clientY-y0)<9&&!bezi)nakrm(k)};
-  addEventListener('pointermove',pohyb);addEventListener('pointerup',konec);addEventListener('pointercancel',konec)})}
-function posun(e){tah.x=e.clientX;tah.y=e.clientY;tah.el.style.left=tah.x+'px';tah.el.style.top=tah.y+'px';const q=geo(),m=A.m;
- if(JIDLA.includes(tah.k)){const u=bod('mouth');const d=Math.hypot(tah.x-u.x,tah.y-u.y);if(d<m.unit*q.s*1.5)tvar(null,d<m.unit*q.s*.9?'wide':'mid',.2);M.ociDo=T+.2;M.oci=tah.x<u.x-60?'left':tah.x>u.x+60?'right':'open'}
- else{const sx=tah.k=='sprcha'?tah.x-62:tah.x,X=(sx-q.x)/q.s,Y=(tah.y-q.y)/q.s;
-  if(tah.k=='mydlo'&&X>m.w*.16&&X<m.w*.84&&Y>m.h*.14&&Y<m.h*.97&&pena.length<150){pena.push({x:X+nah(-30,30),y:Y+nah(-30,30),r:nah(14,36)});tvar('happy',null,.5);if(Math.random()<.4)Zvuk.mydlo();pricti('cistota',.12);if(pena.length%24==0){M.vlnaV+=5;Zvuk.smich(1.2)}}
-  if(tah.k=='sprcha'){Zvuk.voda();const n=pena.length;pena=pena.filter(b=>!(Math.abs(b.x-X)<90&&b.y>Y-30&&b.y<Y+330&&Math.random()<.22));if(pena.length<5)pena=[];if(n>pena.length)pricti('cistota',(n-pena.length)*.65);tvar('closed',null,.3);if(n&&!pena.length){pricti('cistota',18);raduj(1.5);Zvuk[A.z]();const b=bod('nose');castice(9,b.x,b.y,'hvezda');hvezdy(1)}}}}
-function pust(t){if(!JIDLA.includes(t.k))return;const u=bod('mouth');if(Math.hypot(t.x-u.x,t.y-u.y)<A.m.unit*geo().s*1.15)nakrm(t.k)}
-let ji=0;function nakrm(k){if(T<ji)return;const p=P();if(p.jidlo>=98){tvar('closed','sad',.9);M.vlnaV+=8;Zvuk.spatne();return}ji=T+1.1;const ma=ZV[A.z].ma.includes(k);Zvuk.mnam();let i=0;const zv=()=>{tvar('happy',i%2?'chew':'mid',.25);if(++i<6)setTimeout(zv,150);else{pricti('jidlo',ma?22:14);pricti('radost',ma?8:3);p.cistota=Math.max(0,p.cistota-2);const b=bod('mouth');if(ma){raduj();Zvuk[A.z]();castice(7,b.x,b.y-40,'srdce')}else castice(2,b.x,b.y-40,'srdce')}};
- const u=bod('mouth');cast.push({x:u.x,y:u.y,vx:0,vy:-26,r:34,k,t:0,z:.55});zv()}
-function uspi(){P().spi=true;Hlas.stop();pena=[];Zvuk.ukolebavka();uloz()}
-function vzbud(t){P().spi=false;if(!t){raduj(1.4);Zvuk[A.z]();hvezdy(1)}uloz()}
-// dotyky
-cv.addEventListener('pointerdown',e=>{Zvuk.probud();if(rezim=='hra'&&hra&&hra.dotyk)return hra.dotyk(e.clientX,e.clientY,true);if(rezim!='doma'||!A)return;const x=e.clientX,y=e.clientY;if(mic&&Math.hypot(x-mic.x,y-mic.y)<mic.r*1.8){mic.vy=-nah(620,820);mic.vx=(mic.x-x)*9+nah(-90,90);Zvuk.mic();return}
- if(P().spi&&pokoj=='loznice'){tvar('half',null,.8);return}const q=geo(),m=A.m,X=(x-q.x)/q.s,Y=(y-q.y)/q.s;if(X<m.w*.14||X>m.w*.86||Y<0||Y>m.h){M.ociDo=T+1;M.oci=x<W/2?'left':'right';return}hlad=0;
- const u=m.unit;if(Math.hypot(X-m.nose[0],Y-m.nose[1])<u*.16){tvar('closed','wide',.6);Zvuk.kych();M.vlnaV+=12;castice(3,x,y,'bublina',{r:16})}
- else if(Y<m.neck[1]){tvar('happy',null,1.1);Zvuk[A.z=='kocka'||A.z=='krecek'?'vrni':A.z]();castice(3,x,y-20,'srdce');pricti('radost',2.5);M.vlnaV+=(x<W/2?5:-5)}
- else if(Y<m.feet[1]-u*.28){raduj(1.1);Zvuk.smich(A.z=='dracek'?.7:1.15);M.vlnaV+=(x<W/2?13:-13);pricti('radost',3);castice(3,x,y-20,'srdce')}
- else{M.skokV=Math.sqrt(2*1900*RH*.17);Zvuk.hop();tvar('happy','open',.8);pricti('radost',2.5)}});
-cv.addEventListener('pointermove',e=>{if(rezim=='hra'){if(hra&&hra.dotyk)hra.dotyk(e.clientX,e.clientY,false);return}if(rezim!='doma'||!e.buttons||!A||tah||P().spi)return;hlad+=Math.abs(e.movementX||2);if(hlad>90){hlad=0;tvar('happy','smile',.9);M.vlnaV+=nah(-4,4);pricti('radost',1);castice(1,e.clientX,e.clientY-20,'srdce')}});
-// míček
-let mic=null;function hodMic(){mic={x:W*.15,y:RH*.35,vx:210,vy:-260,r:Math.min(W,H)*.065,o:0,n:0};Zvuk.hop()}
-function krokMice(dt){const b=mic;b.vy+=1300*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.o+=b.vx*dt/b.r;if(b.x<b.r){b.x=b.r;b.vx=Math.abs(b.vx)}if(b.x>W-b.r){b.x=W-b.r;b.vx=-Math.abs(b.vx)}if(b.y>fy+14-b.r){b.y=fy+14-b.r;if(b.vy>90)Zvuk.mic();b.vy*=-.72;b.vx*=.96;if(Math.abs(b.vy)<60)b.vy=0}
- const n=bod('nose'),u=A.m.unit*geo().s;M.ociDo=T+.1;M.oci=b.x<n.x-u*.5?'left':b.x>n.x+u*.5?'right':'open';if(T>b.n&&Math.abs(b.x-n.x)<u*.6&&b.y>n.y-u*.9&&b.y<n.y+u*.5&&b.vy>0){b.n=T+.5;b.vy=-nah(700,880);b.vx=nah(-260,260);M.vlnaV+=b.vx>0?8:-8;M.kolo=-1;Zvuk.mic();raduj(.6);pricti('radost',3);pricti('energie',-.6);castice(1,n.x,n.y-u*.6,'srdce')}
- g.save();g.translate(b.x,b.y);g.rotate(b.o);if(vec.micek)g.drawImage(vec.micek,-b.r*1.35,-b.r*1.35,b.r*2.7,b.r*2.7);g.restore()}
-// ---------- šatník ----------
-function satnik(){Hlas.stop();const el=$('#satnik');const kresli=()=>{const na=S.na[S.z]||(S.na[S.z]={});el.innerHTML=`<button class="kul" data-x="1" aria-label="Zpět"><svg viewBox="0 0 24 24" width="30"><path d="M15 4 7 12l8 8" fill="none" stroke="#3b2f4a" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`+Object.entries(OBL).map(([k,[d,c]])=>{const m=S.obl.includes(k);return`<button class="obl ${na[d]==k?'ma':''} ${m?'':'zam'}" data-k="${k}"><img src="${V(k)}" alt="${k}">${m?'':`<span class="c"><img src="${V('hvezda')}" alt="">${c}</span>`}</button>`}).join('')};kresli();
- el.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x){el.hidden=true;$('#panel').hidden=false;return rozmer()}const k=b.dataset.k,[d,c]=OBL[k],na=S.na[S.z];if(!S.obl.includes(k)){if(S.hv<c){Zvuk.spatne();tvar('open','sad',.8);return}hvezdy(-c);S.obl.push(k);Zvuk.fanfara()}else Zvuk.klik();na[d]=na[d]==k?null:k;if(na[d]){raduj(1);const t=bod('top');castice(5,t.x,t.y,'hvezda')}uloz();const s=el.scrollLeft;kresli();el.scrollLeft=s};
- $('#panel').hidden=true;el.hidden=false;rozmer()}
+$('#nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;Zvuk.hraj('klik');if(b.dataset.k=='hry')herna();else jdi(b.dataset.k)};
+const ZPET=`<button class="kul" data-x="1" aria-label="Zpět"><svg viewBox="0 0 24 24" width="30"><path d="M15 4 7 12l8 8" fill="none" stroke="#3b2f4a" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+function hudbaPokoje(){let n=null;if(rezim=='hra')n='h_hry';else if(rezim=='zahonek')n='h_zahrada';else if(rezim=='doma'||rezim=='vyber'){if(rezim=='doma'&&P().spi)n='h_spanek';else if(rezim=='vyber')n=vanoce()?'h_vanoce':'h_domov';else if(pokoj=='zahrada')n='h_zahrada';else if(pokoj=='loznice')n='h_spanek';else if(pokoj=='obyvak')n=S.radio?'h_hry':vanoce()?'h_vanoce':'h_domov';else n='h_domov'}Zvuk.hudba(n)}
+function tlacitko(t,i,f,tl=true,po=0){const b=document.createElement('button');b.className='vec'+(tl?' tl':'');b.innerHTML=`<img src="${V(i)}" alt="${i}">${po?`<span class="pocet">${po}</span>`:''}`;b.dataset.i=i;if(tl)b.onclick=()=>{Zvuk.hraj('klik');f(b)};else tahat(b,i,f);t.append(b);return b}
+function jdi(k){if(P().spi&&k!='loznice')vzbud(true);if(k!='obyvak')Hlas.stop();const jiny=pokoj!=k;pokoj=k;rezim='doma';OTEV=0;mic=null;jab=null;NAP=null;M.pena=0;cistZ=0;M.drzi=null;$('#satnik').hidden=$('#herna').hidden=$('#hraHud').hidden=true;$('#panel').hidden=$('#hud').hidden=false;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('je',b.dataset.k==k));
+ if(jiny){M.x=-W*.42;M.cil=0;Zvuk.jeden('krok',2)}
+ const t=$('#tac');t.innerHTML='';t.scrollLeft=0;const prv=()=>stred(t.querySelector('.vec'));
+ if(k=='kuchyn'){const vl=Object.keys(S.skl).filter(j=>S.skl[j]>0);[...vl,...ZV[S.z].ma,...JIDLA].filter((j,i,a)=>a.indexOf(j)==i).forEach(j=>tlacitko(t,j,nakrm,false,S.skl[j]||0));napoveda('kuchyn',()=>[prv(),bodA('pusa')])}
+ if(k=='koupelna'){for(const i of['mydlo','sprcha','kartacek'])tlacitko(t,i,()=>{},false);napoveda('koupelna',()=>{const a=bodA('nos'),b=bodA('bricho'),u=U()*.5;return[prv(),a,[b[0]-u,b[1]],[b[0]+u,b[1]]]})}
+ if(k=='obyvak'){if(S.nast.mik)tlacitko(t,'mikrofon',()=>{hotovo('obyvak');Hlas.prepni()}).id='bMik';tlacitko(t,'rameno',()=>satnik('obl'));tlacitko(t,'obrazek',()=>satnik('dek'));tlacitko(t,'micek',hodMic);napoveda('obyvak',()=>[S.nast.mik?stred($('#bMik')):bodA('bricho')])}
+ if(k=='loznice'){tlacitko(t,'lampa',lampaKlik);napoveda('loznice',()=>[prv()])}
+ if(k=='zahrada'){tlacitko(t,'micek',hodMic);tlacitko(t,'konev',zahonek);napoveda('zahrada',()=>[prv()])}
+ rozmer();mery();hudbaPokoje();uloz()}
+const lampaKlik=()=>{hotovo('loznice');Zvuk.hraj('lampa');P().spi?vzbud():uspi()};
+// ---------- tažení věcí ----------
+function tahat(b,k,naKlep){b.addEventListener('pointerdown',e=>{if(tah)return;const x0=e.clientX,y0=e.clientY,nast=['mydlo','sprcha','kartacek','konev'].includes(k);let posl=x0,rol=false;b.style.touchAction='none';
+ const start=ev=>{tah={k,x:ev.clientX,y:ev.clientY,lx:ev.clientX,ly:ev.clientY,el:Object.assign(document.createElement('img'),{src:V(k),className:'tah'})};document.body.append(tah.el);Zvuk.hraj('pop3')};
+ const pohyb=ev=>{if(ev.pointerId!=e.pointerId)return;if(!tah&&!rol){if(y0-ev.clientY>11||(nast&&Math.hypot(ev.clientX-x0,ev.clientY-y0)>6))start(ev);else if(Math.abs(ev.clientX-x0)>12)rol=true}if(tah)posun(ev);else if(rol){$('#tac').scrollLeft-=ev.clientX-posl;posl=ev.clientX}};
+ const konec=ev=>{if(ev.pointerId!=e.pointerId)return;removeEventListener('pointermove',pohyb);removeEventListener('pointerup',konec);removeEventListener('pointercancel',konec);if(tah){const t=tah;t.el.remove();tah=null;pust(t)}else if(!rol&&ev.type=='pointerup')naKlep(k)};
+ addEventListener('pointermove',pohyb);addEventListener('pointerup',konec);addEventListener('pointercancel',konec)})}
+function posun(e){const d=Math.hypot(e.clientX-tah.lx,e.clientY-tah.ly);tah.x=tah.lx=e.clientX;tah.y=tah.ly=e.clientY;tah.el.style.left=tah.x+'px';tah.el.style.top=tah.y+'px';if(rezim=='zahonek')return zahPosun(tah);if(rezim!='doma'||!A)return;const u=U(),{k}=tah;
+ if(JIDLA.includes(k)){const b=bod('pusa'),v=Math.hypot(tah.x-b.x,tah.y-b.y);if(v<u*1.7)tvar(null,v<u*1.0?'wide':'mid',.2);M.ociDo=T+.2;M.oci=tah.x<b.x-u*.5?'left':tah.x>b.x+u*.5?'right':'open';return}
+ const a=A.m.a,X=(k=='sprcha'?tah.x-62:tah.x),nx=(X-Q.x)/Q.s,ny=(tah.y-Q.y)/Q.s,um=A.m.u,top=a.temeno[1]-a.nohy[1];
+ if(k=='mydlo'){if(Math.abs(nx)<um*.82&&ny<um*.1&&ny>top-um*.2){hotovo('koupelna');if(pena.length<130)pena.push({x:nx+nah(-30,30),y:ny+nah(-30,30),r:nah(14,36)});M.ociDo=T+.5;M.oci='happy';if(Math.random()<.35)Zvuk.jeden('pop',3,{h:.5});pricti('cistota',.12);if(pena.length%26==25){zahraj('smich');Zvuk.smich(ZV[S.z].hlas>1?1.1:.8)}}}
+ if(k=='sprcha'){const n=pena.length;pena=pena.filter(b=>!(Math.abs(b.x-nx)<95&&b.y>ny-30&&b.y<ny+340&&Math.random()<.25));if(n>pena.length)pricti('cistota',(n-pena.length)*.55);if(pena.length<5)pena=[];if(Math.abs(nx)<um*.9){tvar('closed',null,.3);if(P().cistota<90)pricti('cistota',.05)}if(n&&!pena.length){pricti('cistota',20);zahraj('otres');Zvuk.hraj('splach');pozdeji(()=>{raduj();Zvuk.zvire(S.z)},1000);const b=bod('nos');castice(9,b.x,b.y,'hvezda');hvezdy(1);pece(3)}}
+ if(k=='kartacek'){const b=bod('pusa');if(Math.hypot(tah.x-b.x,tah.y-b.y)<u*.75){hotovo('zuby');tvar('open','zuby',.35);cistZ+=d;M.pena=Math.min(14,Math.floor(cistZ/110));Zvuk.smycka('kartacek',true,.9);if(cistZ>1900){cistZ=-1e9;Zvuk.konec('kartacek');pozdeji(()=>{M.pena=0;cistZ=0;Zvuk.hraj('splach');Zvuk.hraj('cink',{za:.3});tvar('happy','zuby',1.6);const q=bod('pusa');castice(8,q.x,q.y,'hvezda');const p=P(),c=ted().h<12?'r':'v',dn=den()+c;pricti('cistota',6);if(p.zuby!=dn){p.zuby=dn;hvezdy(3)}pece(3);uloz()},250)}}else tvar(null,'open',.2)}}
+function pust(t){if(rezim=='zahonek')return zahPust(t);if(!A||rezim!='doma')return;if(t.k=='kartacek'&&cistZ>0&&M.pena)tvar('open','zuby',.5);if(!JIDLA.includes(t.k))return;const b=bod('pusa');if(Math.hypot(t.x-b.x,t.y-b.y)<U()*1.25)nakrm(t.k)}
+let pena=[];
+function nakrm(k){if(T<ji||!A||P().spi||rezim!='doma')return;const p=P();hotovo('kuchyn');if(p.jidlo>=98){zahraj('fuj');Zvuk.hraj('chyba');return}const ma=ZV[S.z].ma.includes(k),vl=(S.skl[k]||0)>0,pit=k=='mleko';ji=T+1.9;if(vl){S.skl[k]--;const b=document.querySelector(`#tac [data-i=${k}] .pocet`);if(b)S.skl[k]?b.textContent=S.skl[k]:b.remove()}
+ M.drzi={k,v:.52};zahraj(pit?'pij':'jez');if(pit)Zvuk.hraj('lok',{za:.35});else for(let i=0;i<5;i++)Zvuk.jeden('kousnuti',3,{za:.32+i*.24,h:.85,r:nah(.9,1.15)});
+ for(let i=1;i<5;i++)pozdeji(()=>{if(M.drzi){M.drzi.v=.52*(1-i*.2);const b=bod('pusa');if(!pit)castice(2,b.x,b.y+10,k,{r:6,g:400})}},330+i*240);
+ pozdeji(()=>{M.drzi=null;pricti('jidlo',ma?22:14);pricti('radost',(ma?8:3)+(vl?8:0));p.cistota=Math.max(0,p.cistota-2);pece(2);const b=bod('pusa');castice(ma||vl?8:2,b.x,b.y-40,'srdce');if(ma||vl){raduj();Zvuk.zvire(S.z)}},1600)}
+function uspi(){P().spi=true;Hlas.stop();pena=[];mic=null;zahraj('skok');Zvuk.hraj('skok');pozdeji(()=>{if(P().spi){M.klip=null;Zvuk.hraj('svist')}},700);hudbaPokoje();uloz()}
+function vzbud(t){const p=P(),dl=p.energie;p.spi=false;if(!t){zahraj('ziv');Zvuk.hraj('ziv');pozdeji(()=>{if(rezim=='doma'&&!P().spi){raduj();Zvuk.zvire(S.z)}},2400);if(dl>60)hvezdy(1);pece(3)}hudbaPokoje();uloz()}
+// ---------- dotyky na plátno ----------
+let posHr=null;
+cv.addEventListener('pointerdown',e=>{Zvuk.probud();const x=e.clientX,y=e.clientY;if(rezim=='hra'){if(hra&&hra.dotyk){hotovo('g_'+hraK);hra.dotyk(x,y,true)}return}if(rezim=='zahonek')return zahKlep(x,y);if(rezim!='doma'||!A||y>RH)return;
+ if(mic&&Math.hypot(x-mic.x,y-mic.y)<mic.r*1.9){mic.vy=-nah(620,820);mic.vx=(mic.x-x)*9+nah(-90,90);Zvuk.hraj('mic');return}
+ if(dar&&pokoj=='obyvak'&&Math.hypot(x-dar.x,y-dar.y)<dar.v*.65)return klepDar();
+ const p=P(),spi=p.spi&&pokoj=='loznice',u=U(),n=bod('nos'),te=bod('temeno'),kr=bod('krk');
+ if(spi){if(y>te.y-u*.4&&y<RH){tvar('half',null,.8);Zvuk.hraj('chrap',{h:.6,r:1.2})}return}
+ const dk=pokoj=='obyvak'?mistoDek(x,y):null,naZv=Math.abs(x-n.x)<u*(y<kr.y?.85:.62)&&y>te.y-u*.35&&y<Q.y+u*.12;
+ if(dk&&(!naZv||(S.hr[dk]?.y??MISTA[dk][1])>.8)){kyv['d_'+dk]=T;Zvuk.hraj({vlacek:'zvonek',akvarium:'kap',balonky:'nafouk',medvidek:'pruzina',stromecek:'cink',girlanda:'svist'}[dk]||'pop2');posHr=dk=='stromecek'?null:{k:dk,x,y,h:0};return}
+ if(!naZv){if(!klepVec(x,y)){M.cil=omez(x-W/2,-W*.27,W*.27);M.ociDo=T+1;M.oci=x<W/2?'left':'right'}return}
+ hladil=0;if(Math.hypot(x-n.x,y-n.y)<u*.17){zahraj('kych');Zvuk.hraj('kych');pozdeji(()=>castice(3,n.x,n.y+10,'bublina',{r:12}),650)}
+ else if(y<kr.y){M.ociDo=T+1.1;M.oci='happy';M.vE[0]+=x<n.x?6:-3;M.vE[1]+=x<n.x?3:-6;if(S.z=='kocka'||S.z=='krecek')Zvuk.hraj('vrni');else Zvuk.zvire(S.z);castice(3,x,y-20,'srdce');pricti('radost',2);pece(.3);if(Math.random()<.25)zahraj('pusinka')}
+ else if(y<Q.y-u*.34){zahraj('smich');Zvuk.smich({dracek:.72,pes:.95,kocka:1.1,kralik:1.22,krecek:1.35,panda:1.05}[S.z]);pricti('radost',3);pece(.3);castice(3,x,y-20,'srdce')}
+ else{zahraj('skok');Zvuk.hraj('skok');pricti('radost',2);pece(.3)}});
+addEventListener('pointermove',e=>{if(rezim=='hra'){if(hra&&hra.dotyk&&e.target==cv)hra.dotyk(e.clientX,e.clientY,false);return}if(posHr){const q=posHr;if(Math.hypot(e.clientX-q.x,e.clientY-q.y)>14)q.h=1;if(q.h)S.hr[q.k]={x:omez(e.clientX/W,.06,.94),y:omez(e.clientY/RH,.12,.95)};return}
+ if(rezim!='doma'||!e.buttons||!A||tah||P().spi||e.target!=cv)return;const n=bod('nos');if(Math.hypot(e.clientX-n.x,e.clientY-n.y)>U()*1.2)return;hladil+=Math.abs(e.movementX||2);if(hladil>110){hladil=0;M.ociDo=T+.9;M.oci='happy';pricti('radost',1);pece(.2);castice(1,e.clientX,e.clientY-20,'srdce');if(Math.random()<.2)Zvuk.hraj('vrni',{h:.7,r:ZV[S.z].hlas>1.8?1.4:1})}});
+addEventListener('pointerup',()=>{if(hra&&hra.pust)hra.pust();if(posHr){posHr=null;uloz()}});addEventListener('pointercancel',()=>{if(hra&&hra.pust)hra.pust();posHr=null});
+// ---------- míček ----------
+function hodMic(){hotovo('zahrada');mic={x:W*.12,y:RH*.35,vx:W*.55,vy:-260,r:Math.min(W,RH)*.075,o:0,n:0};Zvuk.hraj('svist')}
+function krokMice(dt){const b=mic;b.vy+=1300*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.o+=b.vx*dt/b.r;if(b.x<b.r){b.x=b.r;b.vx=Math.abs(b.vx)}if(b.x>W-b.r){b.x=W-b.r;b.vx=-Math.abs(b.vx)}if(b.y>fy+14-b.r){b.y=fy+14-b.r;if(b.vy>90)Zvuk.hraj('mic',{h:omez(b.vy/900,.2,1)});b.vy*=-.74;b.vx*=.97;if(Math.abs(b.vy)<60)b.vy=0}
+ const n=bod('nos'),u=U();M.ociDo=T+.1;M.oci=b.x<n.x-u*.5?'left':b.x>n.x+u*.5?'right':'open';if(b.vy>0&&b.y<n.y)M.cil=omez(b.x-W/2,-W*.3,W*.3);if(T>b.n&&Math.abs(b.x-n.x)<u*.7&&b.y>n.y-u*1.0&&b.y<n.y+u*.5&&b.vy>0){b.n=T+.5;b.vy=-nah(700,880);b.vx=nah(-W*.6,W*.6);M.p.hy+=.12;Zvuk.hraj('mic');if(Math.random()<.4)zahraj('tleskej');pricti('radost',3);pece(.4);pricti('energie',-.5);castice(1,n.x,n.y-u*.6,'srdce')}
+ vecK('micek',b.x,b.y,b.r*2.7,b.o)}
+// ---------- denní dárek ----------
+function zkusDar(){if(S.darek!=den()&&pokoj=='obyvak'&&rezim=='doma'&&!dar&&$('#vysledek').hidden&&T>(zkusDar.od||0))dar={x:W*.5,y:-120,v:Math.min(W,RH)*.30,vy:0,n:0,k:0}}
+function kresliDar(dt){const d=dar,cil=fy-d.v*.36;d.x=W*(W<RH?.74:.66);if(d.y<cil||d.vy<0){d.vy+=1500*dt;d.y+=d.vy*dt;if(d.y>=cil){d.y=cil;if(d.vy>200){Zvuk.hraj('mic',{r:.8});d.vy*=-.35}else d.vy=0}}const a=Math.exp(-(T-d.k)*4),w=d.n?S0((T-d.k)*26)*.16*a:S0(T*2.4)>.86?S0(T*40)*.05:0;vecK('darek',d.x,d.y,d.v*(1+.12*a*(d.n?1:0)),w)}
+function klepDar(){const d=dar;d.n++;d.k=T;hotovo('darek');Zvuk.hraj('krabice',{r:.9+d.n*.12});castice(4,d.x,d.y-20,'hvezda',{r:12});if(d.n<3){zahraj('tleskej');return}S.darek=den();dar=null;konfety(60);Zvuk.hraj('fanfara');raduj();
+ const nove=[...Object.keys(OBL).filter(k=>!S.obl.includes(k)),...Object.keys(DEK).filter(k=>DEK[k][0]=='v'&&!S.dek.includes(k))];let n=null;if(vanoce()&&!S.obl.includes('santa'))n='santa';else if(nove.length&&(vanoce()||Math.random()<.45))n=vyb(nove);if(n)(OBL[n]?S.obl:S.dek).push(n);uloz();pozdeji(()=>okenko(`<h2>Dárek pro dnešek!</h2><img class="vec2" src="${V(n||'hvezda')}" alt="">`,5+(Math.random()*6|0)),700)}
+// ---------- šatník a pokojíček ----------
+function satnik(co){Hlas.stop();NAP=null;const el=$('#satnik'),obl=co=='obl';const ma=k=>(obl?S.obl:S.dek).includes(k),je=k=>{if(obl)return(S.na[S.z]||{})[OBL[k][0]]==k;const t=DEK[k][0];return t=='t'?S.tap==+k.slice(6):t=='r'?S.kob==+k.slice(7):ma(k)&&(S.hr[k]?.on??true)};
+ const kresli=()=>{el.innerHTML=ZPET+Object.entries(obl?OBL:DEK).filter(([k])=>k!='santa'||ma(k)||vanoce()).map(([k,q])=>`<button class="obl ${je(k)?'ma':''} ${ma(k)?'':'zam'}" data-k="${k}" aria-label="${k}">${!obl&&q[0]!='v'?`<span class="vzor ${q[0]}" style="background:${q[2]}"></span>`:`<img src="${V(k)}" alt="">`}${ma(k)?'':`<span class="c"><img src="${V('hvezda')}" alt="">${k=='santa'?'🎁':q[1]}</span>`}</button>`).join('')};kresli();
+ el.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x){Zvuk.hraj('klik');el.hidden=true;$('#panel').hidden=false;return rozmer()}const k=b.dataset.k,q=(obl?OBL:DEK)[k];
+  if(!ma(k)){if(k=='santa'||S.hv<q[1]){Zvuk.hraj('chyba');zahraj('smutek');return}hvezdy(-q[1]);(obl?S.obl:S.dek).push(k);Zvuk.hraj('kouzlo')}else{Zvuk.hraj(obl?'zip':'pop2');if(!obl&&q[0]=='v'){S.hr[k]={...(S.hr[k]||{x:MISTA[k][0],y:MISTA[k][1]}),on:!je(k)};uloz();return prekresli()}}
+  if(obl){const na=S.na[S.z]||(S.na[S.z]={});na[q[0]]=na[q[0]]==k?null:k;if(na[q[0]]){raduj();const t=bod('temeno');castice(5,t.x,t.y,'hvezda')}}else if(q[0]=='t')S.tap=+k.slice(6);else if(q[0]=='r')S.kob=+k.slice(7);else{S.hr[k]={x:MISTA[k][0],y:MISTA[k][1],on:true};raduj()}uloz();prekresli()};
+ const prekresli=()=>{const s=el.scrollLeft;kresli();el.scrollLeft=s};$('#panel').hidden=true;el.hidden=false;el.scrollLeft=0;rozmer()}
 // ---------- mluvení ----------
-const Hlas={bezi:false,prepni(){this.bezi?this.stop():this.start()},start(){const v={pes:1.35,kocka:1.7,kralik:1.85,panda:1.5,krecek:2,dracek:.72}[S.z];this.bezi=true;M.slysi=true;if(window.Android)Android.poslouchej(v);else webHlas.start(v);this.znak()},stop(){if(!this.bezi)return;this.bezi=false;M.slysi=M.mluvi=false;M.uroven=0;if(window.Android)Android.prestan();else webHlas.stop();this.znak()},znak(){const b=$('#bMik');if(b)b.classList.toggle('zap',this.bezi)}};
-window.onHlas=(co,u)=>{if(co=='uroven'){M.uroven=u;return}if(co=='nelze'){Hlas.stop();return}M.mluvi=co=='mluvi';M.uroven=0;if(M.mluvi){pricti('radost',3);M.vlnaV+=5}};
+const Hlas={bezi:false,prepni(){this.bezi?this.stop():this.start()},start(){this.bezi=true;M.slysi=true;M.klip=null;mic=null;Zvuk.ticho(true);const v=ZV[S.z].hlas;if(window.Android)Android.poslouchej(v);else webHlas.start(v);this.znak()},stop(){if(!this.bezi)return;this.bezi=false;M.slysi=M.mluvi=false;M.uroven=0;Zvuk.ticho(false);if(window.Android)Android.prestan();else webHlas.stop();this.znak()},znak(){const b=$('#bMik');if(b)b.classList.toggle('zap',this.bezi)}};
+window.onHlas=(co,u)=>{if(co=='uroven'){M.uroven=u;return}if(co=='nelze'){Hlas.stop();return}if(!Hlas.bezi)return;M.mluvi=co=='mluvi';M.uroven=0;if(M.mluvi){pricti('radost',3);pece(.5)}};
 const webHlas={async start(v){const b=this;b.v=v;b.on=true;try{b.s=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){return onHlas('nelze',0)}if(!b.on)return b.stop();const c=Zvuk.ctx(),z=c.createMediaStreamSource(b.s),n=b.n=c.createScriptProcessor(2048,1,1);let buf=[],pre=[],ticho=0,rec=false,hraje=false,sumk=.01;z.connect(n);n.connect(c.destination);
   n.onaudioprocess=e=>{if(hraje||!b.on)return;const d=new Float32Array(e.inputBuffer.getChannelData(0));let r=0;for(const x of d)r+=x*x;r=Math.sqrt(r/d.length);onHlas('uroven',Math.min(1,r*6));if(!rec){pre.push(d);if(pre.length>7)pre.shift();if(r>Math.max(.025,sumk*3)){rec=true;buf=[...pre];ticho=0}else sumk=sumk*.95+r*.05;return}buf.push(d);ticho=r<Math.max(.018,sumk*2)?ticho+1:0;const sec=buf.length*2048/c.sampleRate;if(ticho*2048/c.sampleRate>.6||sec>8){rec=false;hraje=true;const ab=c.createBuffer(1,buf.length*2048,c.sampleRate),ch=ab.getChannelData(0);buf.forEach((q,i)=>ch.set(q,i*2048));buf=[];pre=[];const p=b.p=c.createBufferSource();p.buffer=ab;p.playbackRate.value=b.v;p.connect(c.destination);p.start();const t0=c.currentTime;onHlas('mluvi',0);const tik=setInterval(()=>{const i=((c.currentTime-t0)*b.v*c.sampleRate)|0;let m=0;for(let k=i;k<i+900;k++)m+=Math.abs(ch[k]||0);onHlas('uroven',Math.min(1,m/900*8))},50);p.onended=()=>{clearInterval(tik);hraje=false;onHlas('konec',0)}}}},
  stop(){this.on=false;if(this.n)this.n.disconnect();if(this.p)try{this.p.stop()}catch(e){}if(this.s)this.s.getTracks().forEach(t=>t.stop());this.n=this.s=this.p=null}};
-// ---------- minihry ----------
-function hraj(k){if(P().energie<12){tvar('half','wide',1.2);Zvuk.ziv();return}uloz();mic=null;rezim='hra';$('#hud').hidden=$('#panel').hidden=true;$('#hraHud').hidden=false;$('#skore b').textContent=0;$('#cas').style.visibility=k=='chytani'||k=='bubliny'?'visible':'hidden';rozmer();cast=[];pena=[];hra=HRY[k]()}
-function konecHry(body,zpet){hra=null;M.x=0;$('#pexeso').hidden=$('#sbor').hidden=$('#hraHud').hidden=true;const doma=()=>{$('#vysledek').hidden=true;$('#hud').hidden=$('#panel').hidden=false;rezim='doma';jdi('zahrada')};if(zpet)return doma();pricti('radost',20);pricti('energie',-8);pricti('jidlo',-4);const v=$('#vysledek');v.innerHTML=`<div class="okno"><h2>Výborně!</h2><img src="${IMG}k/${S.z}.webp" alt="" style="width:52%;border-radius:30px"><div class="zisk"><img src="${V('hvezda')}" alt="">+${body}</div><button class="tlac">Dál</button></div>`;v.hidden=false;hvezdy(body);Zvuk.fanfara();v.querySelector('button').onclick=()=>{Zvuk.klik();doma()}}
-$('#bKonec').onclick=()=>{Zvuk.klik();clearTimeout(sborT);konecHry(0,true)};let sborT=0;
-const HRY={
- chytani(){const J=JIDLA,o={cas:45,t:0,p:[],b:0,cil:W/2,krok(dt){o.cas-=dt;$('#cas i').style.width=o.cas/45*100+'%';if(o.cas<=0)return konecHry(Math.max(1,Math.round(o.b/4)));o.t-=dt;if(o.t<0){o.t=nah(.55,.95);const u=Math.random();o.p.push({x:nah(40,W-40),y:-40,v:nah(.22,.34)*H,k:u<.14?'hvezda':vyb(J),r:Math.min(W,H)*.075,o:nah(0,6)})}
-   const c=omez(o.cil,50,W-50)-W/2,d=c-M.x;M.x+=d*Math.min(1,dt*9);M.vlna=omez(-d*.05,-14,14);const u=bod('mouth');let bl=false;
-   o.p=o.p.filter(f=>{f.y+=f.v*dt;f.o+=dt;if(Math.abs(f.x-u.x)<W*.16+30&&f.y>u.y-H*.16)bl=true;if(Math.abs(f.x-u.x)<A.m.unit*geo().s*.75&&Math.abs(f.y-u.y)<f.r*1.3){const n=f.k=='hvezda'?3:1;o.b+=n;$('#skore b').textContent=o.b;f.k=='hvezda'?Zvuk.hvezda():Zvuk.bublina();castice(n,f.x,f.y,n>1?'hvezda':'srdce');tvar('happy','chew',.25);return false}return f.y<H+60});if(bl&&T>M.pustDo)tvar(null,'wide',.12)},
-   kresli(){pozadi('zahrada');kresliZvire();for(const f of o.p){g.save();g.translate(f.x,f.y);g.rotate(Math.sin(f.o*2)*.3);const i=vec[f.k];if(i)g.drawImage(i,-f.r,-f.r,f.r*2,f.r*2);g.restore()}},dotyk(x){o.cil=x}};return o},
- bubliny(){const o={cas:40,t:0,p:[],b:0,krok(dt){o.cas-=dt;$('#cas i').style.width=o.cas/40*100+'%';if(o.cas<=0)return konecHry(Math.max(1,Math.round(o.b/5)));o.t-=dt;if(o.t<0){o.t=nah(.3,.65);const r=Math.min(W,H)*nah(.075,.13);o.p.push({x:nah(r,W-r),y:H+r,r,v:nah(.11,.2)*H,f:nah(0,6),k:Math.random()<.16?'hvezda':Math.random()<.6?vyb(JIDLA):null})}for(const b of o.p){b.y-=b.v*dt;b.x+=Math.sin(T*2+b.f)*24*dt}o.p=o.p.filter(b=>b.y>-b.r)},
-   kresli(){pozadi('koupelna');for(const b of o.p){const s=1+Math.sin(T*4+b.f)*.03;if(b.k&&vec[b.k])g.drawImage(vec[b.k],b.x-b.r*.6,b.y-b.r*.6,b.r*1.2,b.r*1.2);g.fillStyle='rgba(160,220,250,.28)';g.beginPath();g.arc(b.x,b.y,b.r*s*.96,0,7);g.fill();g.strokeStyle='rgba(70,160,215,.75)';g.lineWidth=3;g.stroke();g.fillStyle='rgba(255,255,255,.9)';g.beginPath();g.ellipse(b.x-b.r*.4,b.y-b.r*.45,b.r*.2,b.r*.11,-.7,0,7);g.fill()}},
-   dotyk(x,y,d){for(let i=o.p.length-1;i>=0;i--){const b=o.p[i];if(Math.hypot(x-b.x,y-b.y)<b.r*1.12){o.p.splice(i,1);o.b+=b.k=='hvezda'?3:1;$('#skore b').textContent=o.b;b.k=='hvezda'?Zvuk.hvezda():Zvuk.bublina();castice(3,b.x,b.y,b.k||'bublina',{r:15});break}}}};return o},
- pexeso(){const el=$('#pexeso'),k=[...Object.keys(ZV),...Object.keys(ZV)].sort(()=>Math.random()-.5);el.innerHTML=k.map(z=>`<button data-z="${z}"><img src="${IMG}k/${z}.webp" alt=""></button>`).join('');el.hidden=false;let a=null,zam=false,n=0,tahu=0;
-  el.onclick=e=>{const b=e.target.closest('button');if(!b||zam||b.classList.contains('lic'))return;b.classList.add('lic');Zvuk.klik();if(!a){a=b;return}tahu++;if(a.dataset.z==b.dataset.z){a.classList.add('hot');b.classList.add('hot');Zvuk[b.dataset.z]();a=null;$('#skore b').textContent=++n;if(n==6){zam=true;setTimeout(()=>hra&&konecHry(tahu<10?8:tahu<15?6:4),1100)}}else{zam=true;const c=a;a=null;setTimeout(()=>{c.classList.remove('lic');b.classList.remove('lic');zam=false},850)}};return{}},
- sbor(){const el=$('#sbor'),z=['dracek','pes','kocka','kralik'];el.innerHTML=z.map(k=>`<button data-k="${k}" style="background:${ZV[k].b}"><img src="${IMG}k/${k}.webp" alt="${ZV[k].j}"></button>`).join('');el.hidden=false;const r=[];let i=0,hraje=true,n=0,chyb=0;const b=[...el.children];
-  const zazni=q=>{b[q].classList.add('zni');Zvuk.ton(ZV[z[q]].nota);setTimeout(()=>b[q].classList.remove('zni'),330)};
-  const prehraj=()=>{hraje=true;let j=0;const dal=()=>{if(!hra)return;if(j<r.length){zazni(r[j++]);sborT=setTimeout(dal,560)}else{hraje=false;i=0}};sborT=setTimeout(dal,750)};
-  const kolo=()=>{r.push(Math.random()*4|0);prehraj()};
-  el.onpointerdown=e=>{const x=e.target.closest('button');if(!x||hraje)return;const q=b.indexOf(x);zazni(q);if(q==r[i]){if(++i==r.length){$('#skore b').textContent=++n;hraje=true;if(n>=8)sborT=setTimeout(()=>hra&&konecHry(10),800);else sborT=setTimeout(kolo,500)}}else{hraje=true;Zvuk.spatne();if(++chyb>=3)sborT=setTimeout(()=>hra&&konecHry(Math.max(1,n)),700);else sborT=setTimeout(prehraj,600)}};kolo();return{}}};
+// ---------- záhonek ----------
+const ZT=[40,110,200];let seme='mrkev';
+function zahonek(){hotovo('zahrada');Hlas.stop();mic=null;rezim='zahonek';M.cil=M.x=0;$('#hud').hidden=true;$('#hraHud').hidden=false;$('#cas').style.visibility='hidden';$('#skore b').textContent=S.hv;const t=$('#tac');t.innerHTML='';tlacitko(t,'konev',()=>zalij(),false);for(const k in PLODY)tlacitko(t,k,zasad,false);rozmer();hudbaPokoje();napoveda('zahonek',()=>{const i=S.zah.findIndex(z=>!z);if(i>=0&&!S.zah.some(Boolean))return[stred($('#tac [data-i=mrkev]')),zahM(i)];const s=S.zah.findIndex(z=>z&&z.f<3&&!z.v);return s>=0?[stred($('#tac [data-i=konev]')),zahM(s)]:null})}
+const zahW=()=>Math.min(W*.32,RH*.40),zahM=i=>{const w=zahW();return[W/2+(i-1)*w*1.02,RH*.86]};
+const zahI=(x,y)=>{const w=zahW();for(let i=0;i<3;i++){const [a,b]=zahM(i);if(Math.abs(x-a)<w*.5&&y>b-w*1.1&&y<b+w*.4)return i}return-1};
+function zasad(k,i=S.zah.findIndex(z=>!z)){if(i<0||S.zah[i]){Zvuk.hraj('chyba');return}S.zah[i]={k,f:0,v:0,t:Date.now()};const [x,y]=zahM(i);Zvuk.hraj('kopat');castice(6,x,y-20,'kopecek',{r:7,g:500});zahraj('tleskej');uloz()}
+function zalij(i){const j=i===undefined?S.zah.map((z,n)=>n):[i];let ok=0;for(const n of j){const z=S.zah[n];if(z&&z.f<3&&!z.v){z.v=1;z.t=Date.now();ok=1;const [x,y]=zahM(n);castice(5,x,y-60,'bublina',{r:8,g:400,v:.5})}}if(ok){Zvuk.hraj('splach');hotovo('zahonek');pece(1);uloz()}else if(i===undefined)Zvuk.hraj('chyba')}
+function zahPosun(t){if(t.k=='konev'){const i=zahI(t.x-40,t.y+30);Zvuk.smycka('sprcha',true,.6);if(i>=0)zalij(i)}}
+function zahPust(t){Zvuk.konec('sprcha');if(PLODY[t.k]){const i=zahI(t.x,t.y);if(i>=0)zasad(t.k,i)}}
+function zahKlep(x,y){const i=zahI(x,y),z=S.zah[i];if(z){if(z.f>=3){const n=3;S.skl[z.k]=(S.skl[z.k]||0)+n;S.zah[i]=null;castice(n+3,x,y-30,z.k,{r:22});Zvuk.hraj('fanfara');raduj();Zvuk.zvire(S.z);pricti('radost',10);pece(5);hvezdy(2);$('#skore b').textContent=S.hv;uloz()}else{kyv['z'+i]=T;Zvuk.hraj('svist')}}else if(Math.hypot(x-Q.x,y-Q.y+U())<U()){zahraj('smich');Zvuk.smich()}}
+function zahKresli(dt){const n=Date.now();for(const z of S.zah)if(z&&z.f<3&&z.v&&n-z.t>ZT[z.f]*1000){z.f++;z.v=0;z.t=n;Zvuk.hraj('roste',{h:.7})}
+ pozadi(zima()?'kuchyn':'zahrada');if(zima())kus('kuchyn_okno_'+(okno()||'zima'));umisti(W/2,RH*.72,meritko()*.72);kresliZvire();const w=zahW();
+ S.zah.forEach((z,i)=>{const [x,y]=zahM(i);g.fillStyle='rgba(50,40,40,.2)';g.beginPath();g.ellipse(x,y+w*.13,w*.5,w*.08,0,0,7);g.fill();vecK('zahon',x,y,w*1.05);if(!z)return;const b=y-w*.07,k=kyv['z'+i],a=k?S0((T-k)*15)*.2*Math.exp(-(T-k)*3):S0(T*1.6+i)*.03,q=z.v?omez((n-z.t)/(ZT[Math.min(2,z.f)]*1000),0,1):0,roste=(n2,v)=>{g.save();g.translate(x,b);g.rotate(a);vecK(n2,0,-v*.42,v);g.restore()};
+  if(z.f==0){g.fillStyle='#4a2f1f';for(const d of[-.12,0,.12]){g.beginPath();g.ellipse(x+d*w,b-w*.005,w*.022,w*.014,0,0,7);g.fill()}if(z.v)roste('sazenicka',w*.30*q+2)}else if(z.f==1)roste(z.k=='seminko'?'slunecnice':'sazenicka',w*(z.k=='seminko'?.42:.42)+w*.14*q);else if(z.f==2)roste(z.k=='seminko'?'slunecnice':'kerik',w*.6+w*.12*q);else{roste(z.k=='seminko'?'slunecnice':'kerik',w*.78);if(z.k!='seminko')for(const [d,e]of[[-.2,.2],[.2,.2],[0,.36]])vecK(z.k,x+d*w,b-e*w+S0(T*3+d*9)*3,w*.32,d);if(Math.random()<dt*1.5)castice(1,x,b-w*.5,'hvezda',{r:10})}
+  if(z.f<3&&!z.v){const yy=b-w*.82+S0(T*3+i)*4;g.fillStyle='#fff';g.beginPath();g.arc(x,yy,w*.17,0,7);g.fill();vecK('konev',x,yy,w*.25)}else if(z.f<3){g.strokeStyle='#ffffffaa';g.lineWidth=6;g.beginPath();g.arc(x,b-w*.86,w*.09,0,6.3);g.stroke();g.strokeStyle='#4cc37a';g.beginPath();g.arc(x,b-w*.86,w*.09,-1.57,-1.57+6.28*q);g.stroke()}});
+ const kousek=tah&&tah.k=='konev';if(kousek){g.strokeStyle='#8fd8f5';g.lineWidth=4;g.lineCap='round';for(let i=0;i<9;i++){const x=tah.x-46+nah(-12,12),y=tah.y+((T*700+i*37)%120);g.beginPath();g.moveTo(x,y);g.lineTo(x-3,y+12);g.stroke()}}if(zima())snihOkno()}
+const snihOkno=()=>{};
+// ---------- herna ----------
+function herna(){Hlas.stop();if(P().spi)vzbud(true);NAP=null;const el=$('#herna'),z=ZV[S.z],uv=k=>`<span class="urv">${[0,1,2].map(i=>`<img class="${(S.lv[k]||0)>=i*3+1?'':'pr'}" src="${V('hvezda')}" alt="">`).join('')}</span>`;
+ el.innerHTML=ZPET.replace('kul','kul zpt')+`<div class="hry"><button class="hraB muj" style="--b:${z.b}" data-k="${z.hra}" aria-label="${z.hra}"><img src="img/k/${S.z}.webp" style="border-radius:24px;object-fit:cover" alt=""><img src="${V(z.ic)}" alt="">${uv(z.hra)}</button>${['chytani','bubliny','pexeso','sbor'].map(k=>`<button class="hraB" style="background:${{chytani:'#ffe3b8',bubliny:'#8fd0f5',pexeso:'#ffd3df',sbor:'#d9f0c4'}[k]}" data-k="${k}" aria-label="${k}"><img src="${V(HRN[k])}" alt="">${uv(k)}</button>`).join('')}</div>`;el.hidden=false;
+ el.onclick=e=>{const b=e.target.closest('button');if(!b)return;Zvuk.hraj('klik');el.hidden=true;if(b.dataset.k)hraj(b.dataset.k)}}
+const NAVOD={chytani:()=>[[W*.3,H*.8],[W*.7,H*.8],[W*.3,H*.8]],bubliny:()=>hra.p&&hra.p[0]?[[hra.p[0].x,hra.p[0].y]]:null,kosti:()=>{const n=hra.blizko();return n&&[[n.x,n.y]]},mysky:()=>{const i=hra.p.findIndex(q=>q.od&&T<q.do);if(i<0)return null;const m=hra.mr(i);return[[m.x,m.y-m.w*.2]]},prekazky:()=>[[W*.6,H*.5]],lezeni:()=>[[hra.lx(0),H*.5],[hra.lx(2),H*.5]],bludiste:()=>{const m=hra.mr(),a=hra.z[0][1]==0?1:hra.w;return[[m.x0+m.c*.5,m.y0+m.c*.5],[m.x0+(a%hra.w+.5)*m.c,m.y0+((a/hra.w|0)+.5)*m.c]]},let:()=>[[W*.6,H*.6]],pexeso:()=>[stred($('#pexeso button'))],sbor:()=>null};
+function hraj(k){if(P().energie<12){zahraj('ziv');Zvuk.hraj('ziv');okenko(`<h2>${ZV[S.z].j} potřebuje spát</h2><img class="vec2" src="${V('postel')}" alt="">`,0,()=>jdi('loznice'));return}
+ uloz();mic=null;jab=null;M.klip=null;M.x=M.cil=0;M.drzi=null;hraK=k;rezim='hra';zrusCekani();$('#hud').hidden=$('#panel').hidden=$('#herna').hidden=true;$('#hraHud').hidden=false;$('#skore b').textContent=0;$('#cas').style.visibility=['pexeso','sbor','kosti','bludiste'].includes(k)?'hidden':'visible';rozmer();cast=[];pena=[];umisti(W/2,fy,meritko());hra=HRY[k]();hudbaPokoje();const e=k=='pexeso'&&$('#pexeso'),old=e&&e.onclick;if(old)e.onclick=x=>{hotovo('g_pexeso');old(x)};napoveda('g_'+k,()=>hra&&NAVOD[k]())}
+function konecHry(body,lepsi){const k=hraK;hra=null;NAP=null;zrusCekani();M.x=M.cil=0;M.klip=null;$('#pexeso').hidden=$('#sbor').hidden=$('#hraHud').hidden=true;const doma=()=>{rezim='doma';jdi(pokoj);herna()};if(body<0)return doma();rezim='doma';if(lepsi)S.lv[k]=Math.min(9,(S.lv[k]||0)+1);pricti('radost',20);pricti('energie',-7);pricti('jidlo',-4);konfety(80);Zvuk.hraj('fanfara');Zvuk.hraj('potlesk',{za:.5});Zvuk.zvire(S.z);rezim='vysl';okenko(`<h2>${vyb(['Výborně!','Paráda!','To bylo skvělé!','Super!'])}</h2><img class="vec2" src="img/k/${S.z}.webp" style="border-radius:30px" alt="">`,body,()=>{doma();pece(4)})}
+$('#bKonec').onclick=()=>{Zvuk.hraj('klik');if(rezim=='zahonek'){Zvuk.konec('sprcha');jdi('zahrada')}else konecHry(-1)};
 // ---------- výběr, rodiče, limit ----------
-$('#seznam').innerHTML=Object.entries(ZV).map(([k,z])=>`<button class="karta" data-k="${k}" style="--b:${z.b}"><img src="${IMG}k/${k}.webp" alt=""><b>${z.j}</b></button>`).join('');
-$('#seznam').onclick=async e=>{const b=e.target.closest('button');if(!b)return;Zvuk.probud();Zvuk[b.dataset.k]();await vyberZ(b.dataset.k)};
-async function vyberZ(k){S.z=k;if(!S.st[k])S.st[k]={jidlo:55,cistota:70,energie:85,radost:60,t:Date.now(),spi:false};dozen();A=await nacti(k);pena=[];cast=[];M.x=0;$('#vyber').hidden=true;$('#hud').hidden=$('#panel').hidden=false;$('#hvezdy b').textContent=S.hv;rezim='doma';jdi(P().spi?'loznice':'obyvak');if(!P().spi){raduj(1.3);tvar('happy','open',1.3)}}
-$('#bDomu').onclick=()=>{Zvuk.klik();Hlas.stop();uloz();rezim='vyber';$('#satnik').hidden=$('#hud').hidden=$('#panel').hidden=true;$('#vyber').hidden=false};
-function overit(ok,zpet){const a=nah(6,10)|0,b=nah(3,10)|0,v=[a*b,a*b+a,a*b-b,a*b+1].sort(()=>Math.random()-.5),el=$('#rodic');el.innerHTML=`<h2>Jen pro dospělé</h2><h2>${a} × ${b} = ?</h2><div class="rada">${v.map(x=>`<button class="tlac b" data-v="${x}">${x}</button>`).join('')}</div><button class="tlac" data-v="zpet">Zpět</button>`;el.hidden=false;el.onclick=e=>{const x=e.target.dataset.v;if(!x)return;el.hidden=true;+x==a*b?ok():zpet&&zpet()}}
-function rodice(){const el=$('#rodic'),L=[0,15,30,45,60,90];const kr=()=>{el.innerHTML=`<h2>Pro rodiče</h2><p>Hraní za den (dnes ${Math.round(S.dnes.s/60)} min)</p><div class="rada">${L.map(l=>`<button class="tlac b ${S.nast.limit==l?'vyb':''}" data-l="${l}">${l?l+' min':'Bez limitu'}</button>`).join('')}</div><div class="rada"><button class="tlac b ${S.nast.zvuk?'vyb':''}" data-n="zvuk">Zvuky ${S.nast.zvuk?'zapnuté':'vypnuté'}</button><button class="tlac b ${S.nast.mik?'vyb':''}" data-n="mik">Mluvení ${S.nast.mik?'zapnuté':'vypnuté'}</button></div><p>Bez reklam, bez nákupů, bez sledování. Apka nemá přístup k internetu. Hlas se nikam neukládá, po přehrání se hned zahodí.</p><button class="tlac cer" data-s="1">Smazat všechno a začít znovu</button><button class="tlac" data-z="1">Hotovo</button>`};kr();el.hidden=false;let jistota=false;
- el.onclick=e=>{const d=e.target.dataset;if(d.l!=null){S.nast.limit=+d.l;S.dnes.plus=0;kr()}if(d.n){S.nast[d.n]=!S.nast[d.n];Zvuk.zapni(S.nast.zvuk);kr()}if(d.z){uloz();el.hidden=true}if(d.s){if(!jistota){jistota=true;e.target.textContent='Opravdu smazat? Klepněte znovu';return}S=novy();localStorage.removeItem(KLIC);A=null;el.hidden=true}}}
+$('#seznam').innerHTML=Object.entries(ZV).map(([k,z])=>`<button class="karta" data-k="${k}" style="--b:${z.b}"><img src="img/k/${k}.webp" alt=""><b>${z.j}</b></button>`).join('');
+$('#seznam').onclick=async e=>{const b=e.target.closest('button');if(!b||vyberZ.bezi)return;Zvuk.probud();Zvuk.zvire(b.dataset.k);await vyberZ(b.dataset.k)};
+async function vyberZ(k){vyberZ.bezi=true;S.z=k;if(!S.st[k])S.st[k]={jidlo:55,cistota:70,energie:85,radost:60,t:Date.now(),spi:false,bod:0,vek:0};dozen();A=await nacti(k);pena=[];cast=[];M.p=nulova();M.klip=null;M.x=M.cil=0;lezi=P().spi?1:0;$('#vyber').hidden=true;$('#hvezdy b').textContent=S.hv;pokoj='';jdi(P().spi?'loznice':'obyvak');M.x=0;zkusDar.od=T+3;if(!P().spi){zahraj('mavej')}vyberZ.bezi=false}
+$('#bDomu').onclick=()=>{Zvuk.hraj('klik');Hlas.stop();uloz();rezim='vyber';NAP=null;$('#satnik').hidden=$('#hud').hidden=$('#panel').hidden=true;$('#vyber').hidden=false;hudbaPokoje()};
+function overit(ok,zpet){const a=nah(6,10)|0,b=nah(3,10)|0,v=mich([...new Set([a*b,a*b+a,a*b-b,a*b+1])]),el=$('#rodic');el.innerHTML=`<h2>Jen pro dospělé</h2><h2>${a} × ${b} = ?</h2><div class="rada">${v.map(x=>`<button class="tlac b" data-v="${x}">${x}</button>`).join('')}</div><button class="tlac" data-v="zpet">Zpět</button>`;el.hidden=false;el.onclick=e=>{const x=e.target.dataset.v;if(!x)return;el.hidden=true;+x==a*b?ok():zpet&&zpet()}}
+function rodice(){const el=$('#rodic'),L=[0,15,30,45,60,90],t=(k,n,z)=>`<button class="tlac b ${S.nast[k]?'vyb':''}" data-n="${k}">${n} ${S.nast[k]?'zapnut':'vypnut'}${z}</button>`;const kr=()=>{el.innerHTML=`<h2>Pro rodiče</h2><p>Hraní za den (dnes ${Math.round(S.dnes.d==den()?S.dnes.s/60:0)} min)</p><div class="rada">${L.map(l=>`<button class="tlac b ${S.nast.limit==l?'vyb':''}" data-l="${l}">${l?l+' min':'Bez limitu'}</button>`).join('')}</div><div class="rada">${t('zvuk','Zvuky','é')}${t('hudba','Hudba','á')}${t('mik','Mluvení','é')}</div><p>Bez reklam, bez nákupů, bez sledování. Apka nemá přístup k internetu. Hlas se nikam neukládá, po přehrání se hned zahodí.</p><div class="rada"><button class="tlac b" data-u="1">Ukázat znovu nápovědu</button><button class="tlac cer" data-s="1">Smazat všechno a začít znovu</button></div><button class="tlac" data-z="1">Hotovo</button><p class="male">${AUTORI}</p>`};kr();el.hidden=false;let jistota=false;
+ el.onclick=e=>{const d=e.target.dataset;if(d.l!=null){S.nast.limit=+d.l;S.dnes.plus=0;kr()}if(d.n){S.nast[d.n]=!S.nast[d.n];Zvuk.zapni(S.nast.zvuk);Zvuk.zapniHudbu(S.nast.hudba);kr()}if(d.u){S.vid={};e.target.textContent='Nápověda se ukáže znovu'}if(d.z){uloz();el.hidden=true;hudbaPokoje()}if(d.s){if(!jistota){jistota=true;e.target.textContent='Opravdu smazat? Klepněte znovu';return}const n=S.nast;S=novy();S.nast=n;localStorage.removeItem(KLIC);A=null;el.hidden=true}}}
 $('#bRodic').onclick=()=>overit(rodice);
-const den=()=>new Date().toLocaleDateString('sv');
 function casomira(dt){if(S.dnes.d!=den())S.dnes={d:den(),s:0,plus:0};S.dnes.s+=dt;if(S.nast.limit&&S.dnes.s>S.nast.limit*60+S.dnes.plus&&$('#stop').hidden)zastav()}
-function zastav(){Hlas.stop();if(rezim=='hra'){clearTimeout(sborT);konecHry(0,true)}uloz();rezim='vyber';$('#hud').hidden=$('#panel').hidden=$('#satnik').hidden=true;const el=$('#stop');el.innerHTML=`<img src="${IMG}k/${S.z}.webp" alt=""><h2>${ZV[S.z].j} už jde spinkat.<br>Zítra si zase pohrajeme!</h2><button class="tlac b">Rodič: přidat 15 minut</button>`;el.hidden=false;Zvuk.ukolebavka();el.querySelector('button').onclick=()=>overit(()=>{S.dnes.plus=S.dnes.s-S.nast.limit*60+900;el.hidden=true;vyberZ(S.z)})}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){Hlas.stop();uloz()}else if(A&&S.z&&rezim=='doma'){dozen();mery()}});
-window.zpet=()=>{if(!$('#rodic').hidden){$('#rodic').hidden=true;return true}if(!$('#stop').hidden)return false;if(!$('#satnik').hidden){$('#satnik').hidden=true;$('#panel').hidden=false;rozmer();return true}if(rezim=='hra'){if(hra)$('#bKonec').click();else $('#vysledek button').click();return true}if(rezim=='doma'){$('#bDomu').click();return true}return false};
-Zvuk.zapni(S.nast.zvuk);rozmer();requestAnimationFrame(krok);if(S.z&&S.st[S.z])vyberZ(S.z);else $('#vyber').hidden=false;
+function zastav(){Hlas.stop();hra=null;NAP=null;zrusCekani();uloz();rezim='vyber';Zvuk.konec('sprcha');['#hud','#panel','#satnik','#pexeso','#sbor','#hraHud','#herna','#vysledek'].forEach(q=>$(q).hidden=true);const el=$('#stop');el.innerHTML=`<img src="img/k/${S.z}.webp" alt=""><h2>${ZV[S.z].j} už jde spinkat.<br>Zítra si zase pohrajeme!</h2><button class="tlac b">Rodič: přidat 15 minut</button>`;el.hidden=false;Zvuk.hudba('h_spanek');el.querySelector('button').onclick=()=>overit(()=>{S.dnes.plus=S.dnes.s-S.nast.limit*60+900;el.hidden=true;vyberZ(S.z)})}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){Hlas.stop();uloz();Zvuk.uspi()}else{Zvuk.vzbud();if(A&&S.z&&P()&&rezim=='doma'){dozen();mery()}}});
+window.zpet=()=>{if(!$('#rodic').hidden){$('#rodic').hidden=true;return true}if(!$('#stop').hidden)return false;if(!$('#vysledek').hidden){$('#vysledek button').click();return true}if(!$('#herna').hidden){$('#herna').hidden=true;return true}if(!$('#satnik').hidden){$('#satnik').hidden=true;$('#panel').hidden=false;rozmer();return true}if(rezim=='hra'||rezim=='zahonek'){$('#bKonec').click();return true}if(rezim=='doma'){$('#bDomu').click();return true}return false};
+// ---------- myšlenková bublina ----------
+function bublina(k){const b=bod('temeno'),r=Math.min(W,RH)*.078,x=omez(b.x+U()*1.0,r*1.3,W-r*1.3),y=Math.max(b.y-r*.4,r*2.9)+S0(T*2)*4;g.fillStyle='#fff';for(const [a,c,d]of[[0,0,1.15],[-1.2,1.15,.27],[-1.6,1.6,.15]]){g.beginPath();g.arc(x+a*r,y+c*r,r*d,0,7);g.fill();g.strokeStyle='#e6d6bf';g.lineWidth=2.5;g.stroke()}vecK(k,x,y,r*1.55)}
+// ---------- hlavní smyčka ----------
+let minule=0,ulozeno=0;
+function krok(ms){requestAnimationFrame(krok);const dt=omez((ms-minule)/1000||0,0,.05);minule=ms;T+=dt;Zvuk.tik();if(rezim=='vyber'||!A||!P()){$('#ruka').hidden=true;return}const p=P();
+ if(!document.hidden){casomira(dt);if(rezim=='vyber')return;if(rezim=='doma')for(const k in POT)if(!(p.spi&&k=='energie'))p[k]=Math.max(Math.min(p[k],15),p[k]-POT[k][2]*dt/1200)}
+ if(T-ulozeno>4){ulozeno=T;uloz();mery()}
+ if(rezim=='hra'&&hra)hra.krok(dt);krokZvire(dt,rezim=='hra'&&hra?hra.poza||(()=>{}):null);
+ g.setTransform(D,0,0,D,0,0);
+ if(rezim=='hra'&&hra)hra.kresli();else if(rezim=='zahonek')zahKresli(dt);else if(rezim=='vysl')pozadi(zima()?'zahrada_zima':'zahrada',{r:H});else{domaKresli(dt);
+  if(pena.length){g.save();g.translate(Q.x+M.p.x*U(),Q.y-M.p.y*U());g.scale(Q.s,Q.s);for(const b of pena){const gr=g.createRadialGradient(b.x-b.r*.3,b.y-b.r*.3,b.r*.1,b.x,b.y,b.r);gr.addColorStop(0,'#fff');gr.addColorStop(.75,'#f2fbff');gr.addColorStop(1,'#cfeaf6');g.fillStyle=gr;g.beginPath();g.arc(b.x,b.y,b.r,0,7);g.fill()}g.restore()}
+  if(mic)krokMice(dt);zkusDar();if(dar&&pokoj=='obyvak'){kresliDar(dt);if(!NAP&&!S.vid.darek)napoveda('darek',()=>dar?[[dar.x,dar.y]]:null)}
+  const spi=p.spi&&pokoj=='loznice';if(!spi&&!M.mluvi&&!M.slysi&&!tah&&!mic&&!M.klip&&$('#satnik').hidden){const k=Object.keys(POT).sort((a,b)=>p[a]-p[b])[0],h=ted().h,c=h<12?'r':'v';if(p[k]<38)bublina(k=='jidlo'?ZV[S.z].ma[0]:k=='radost'?'micek':POT[k][0]);else if((h>6&&h<10||h>=18&&h<21.5)&&p.zuby!=den()+c)bublina('kartacek')}
+  if(M.slysi&&!M.mluvi){const b=bod('temeno'),y=Math.max(105,Math.min(b.y-U()*.55,RH*.3));g.strokeStyle='#9b6be0';g.lineWidth=7;g.lineCap='round';g.fillStyle='#fffffff0';g.beginPath();g.roundRect(W/2-74,y-32,148,64,32);g.fill();for(let i=0;i<7;i++){const v=6+Math.abs(S0(T*5+i))*8+M.uroven*38*Math.abs(S0(i*2.3+T*9)),x=W/2-48+i*16;g.beginPath();g.moveTo(x,y-v/2);g.lineTo(x,y+v/2);g.stroke()}}
+  if(pokoj=='koupelna'&&tah&&tah.k=='sprcha'){Zvuk.smycka('sprcha',true);g.strokeStyle='#8fd8f5';g.lineWidth=4;g.lineCap='round';for(let i=0;i<12;i++){const x=tah.x-62+nah(-30,30),y=tah.y+20+((T*900+i*61)%220);g.beginPath();g.moveTo(x,y);g.lineTo(x,y+18);g.stroke()}}
+  if(pokoj=='zahrada'&&rezim=='doma'){if(doba()=='noc')Zvuk.smycka('cvrcci',true,.8);else if(!zima()&&Math.random()<dt*.10)Zvuk.jeden('ptak',2,{h:.7})}}
+ kresliCastice(dt);kresliNapovedu()}
+Zvuk.zapni(S.nast.zvuk);Zvuk.zapniHudbu(S.nast.hudba);rozmer();addEventListener('pointerdown',()=>Zvuk.probud(),true);
+obrazkyHotove.then(async()=>{requestAnimationFrame(krok);if(S.z&&S.st[S.z])await vyberZ(S.z);else{$('#vyber').hidden=false;hudbaPokoje()}$('#nacita').hidden=true;for(const n of['kuchyn','koupelna','loznice','loznice_lampa_0',zima()?'zahrada_zima':'zahrada','loznice_okno_'+(okno()||'den'),'obyvak'])if(!window.STARY&&(n!='loznice_okno_noc')){ramec();bg(n)}});

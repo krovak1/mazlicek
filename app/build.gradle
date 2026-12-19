@@ -11,8 +11,9 @@ android {
         applicationId 'cz.krovak.mazlicek'
         minSdk 26
         targetSdk 35
-        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger())
-        versionName(System.getenv('VERZE') ?: '1.0.0')
+        // minuty od začátku roku 2026: novější sestavení má vždy vyšší číslo, i když se sestaví jinde
+        versionCode(((System.currentTimeMillis() - 1767225600000L) / 60000L).intValue())
+        versionName(System.getenv('VERZE') ?: '2.0.0')
     }
     signingConfigs {
         if (klic.heslo) release {

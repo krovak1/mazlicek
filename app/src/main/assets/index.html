@@ -6,11 +6,18 @@
  <div id="hvezdy"><img src="img/vec/hvezda.webp" alt=""><b>0</b></div>
 </div>
 <div id="panel" hidden><div id="tac"></div><div id="nav"></div></div>
-<div id="vyber" class="plno" hidden><h1>Mazlíček</h1><div id="seznam"></div><button id="bRodic">Pro rodiče</button></div>
 <div id="satnik" class="list" hidden></div>
+<div id="vyber" class="plno" hidden><h1>Mazlíček</h1><div id="seznam"></div><button id="bRodic">Pro rodiče</button></div>
+<div id="herna" class="plno" hidden></div>
 <div id="hraHud" hidden><button id="bKonec" class="kul" aria-label="Zpět"><svg viewBox="0 0 24 24" width="30"><path d="M15 4 7 12l8 8" fill="none" stroke="#3b2f4a" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div id="cas"><i></i></div><div id="skore"><img alt="" src="img/vec/hvezda.webp"><b>0</b></div></div>
 <div id="pexeso" hidden></div><div id="sbor" hidden></div>
 <div id="vysledek" class="plno pul" hidden></div>
 <div id="rodic" class="plno" hidden></div>
 <div id="stop" class="plno noc" hidden></div>
-<script src="data.js"></script><script src="zvuk.js"></script><script src="hra.js"></script></body></html>
+<img id="ruka" src="img/vec/ruka.webp" alt="" hidden>
+<div id="nacita" class="plno"><img src="img/vec/srdce.webp" alt=""></div>
+<script>
+// starý systémový prohlížeč (WebView) hru neutáhne, tak to řekneme česky
+if(!window.CSS||!CSS.supports||!CSS.supports('aspect-ratio','1')){document.getElementById('nacita').innerHTML='<h2>Aktualizujte prosím v Obchodě Play aplikaci „Android System WebView“.</h2>';window.STARY=1}
+if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(r,w/2,h/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath()};
+</script><script src="data.js"></script><script src="zvuky.js"></script><script src="jadro.js"></script><script src="zvuk.js"></script><script src="zvire.js"></script><script src="pokoj.js"></script><script src="hry.js"></script><script src="hra.js"></script></body></html>
