@@ -27,6 +27,9 @@ git fetch -q --tags origin || true
 if ! git rev-parse -q --verify HEAD >/dev/null && git rev-parse -q --verify origin/main >/dev/null; then git reset -q origin/main; fi
 posl=$(git tag -l 'v*' --sort=-v:refname | head -n1)
 if [ -z "$posl" ]; then nova=1.0.0; else IFS=. read -r a b c <<< "${posl#v}"; nova="$a.$b.$((c+1))"; fi
+# verze zapsaná v projektu má přednost, pokud ještě nevyšla
+proj=$(sed -n "s/.*VERZE') ?: '\([0-9.]*\)'.*/\1/p" app/build.gradle)
+if [ -n "$proj" ] && [ -z "$(git tag -l "v$proj")" ]; then nova=$proj; fi
 read -rp "Číslo verze [$nova]: " x; nova=${x:-$nova}
 git add -A
 git diff --cached --quiet || git commit -qm "Mazlíček $nova"

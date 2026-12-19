@@ -35,6 +35,10 @@ git rev-parse -q --verify origin/main >nul 2>nul && git reset -q origin/main
 :navazano
 set NOVA=1.0.0
 for /f "tokens=1-3 delims=v." %%a in ('git tag -l "v*" --sort^=v:refname') do call :dalsi %%a %%b %%c
+rem verze zapsana v projektu ma prednost, pokud jeste nevysla
+set PROJ=
+for /f "tokens=4 delims='" %%p in ('findstr /c:"VERZE" app\build.gradle') do set PROJ=%%p
+if not "%PROJ%"=="" git rev-parse -q --verify "refs/tags/v%PROJ%" >nul 2>nul || set NOVA=%PROJ%
 set Y=
 set /p Y="Číslo verze [%NOVA%]: "
 if not "%Y%"=="" set NOVA=%Y%
