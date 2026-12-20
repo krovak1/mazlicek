@@ -40,7 +40,7 @@ for k in('kuchyn','koupelna','loznice','zahrada','hry'):
     p=najdi(f'"{k}"'); klep(p or ZAL[k]); time.sleep(3); foto(k)
 sh('input keyevent KEYCODE_BACK'); time.sleep(1)
 # zakázaný mikrofon
-sh('pm revoke cz.krovak.mazlicek android.permission.RECORD_AUDIO'); time.sleep(1); sh('am start -n cz.krovak.mazlicek/.MainActivity'); time.sleep(14); p=najdi('mikrofon'); klep(p or ZAL['mikrofon']); time.sleep(3)
+sh('pm revoke cz.krovak.mazlicek android.permission.RECORD_AUDIO'); time.sleep(4); sh('am force-stop cz.krovak.mazlicek'); time.sleep(2); sh('am start -W -n cz.krovak.mazlicek/.MainActivity'); time.sleep(14); p=najdi('mikrofon'); klep(p or ZAL['mikrofon']); time.sleep(3)
 q=najdi('permission_deny',"Don’t allow",n=5); klep(q) if q else None
 time.sleep(2); foto('zakazano'); ok('hlas: zakazano' in log(),'při zákazu se ukáže rada pro rodiče')
 c=sh('logcat -d'); pad=[x for x in c.split('\n') if 'FATAL EXCEPTION' in x or ('chromium' in x and 'Uncaught' in x)]; ok(not pad,'žádný pád ani chyba'); print('\n'.join(pad[:8]))
