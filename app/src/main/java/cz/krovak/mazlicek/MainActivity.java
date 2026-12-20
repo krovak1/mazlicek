@@ -6,6 +6,7 @@ import android.content.pm.PackageManager;
 import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -108,21 +109,25 @@ public class MainActivity extends Activity implements Papousek.Posluchac {
         if (kod != ZADOST_MIKROFON) return;
         boolean ano = jak.length > 0 && jak[0] == PackageManager.PERMISSION_GRANTED;
         if (ano && cekaVyska > 0) papousek.start(cekaVyska);
-        else if (!ano) hlas("nelze", 0);
+        else if (!ano) hlas("zakazano", 0);
         cekaVyska = 0;
     }
 
     @Override
     public void hlas(String co, float uroven) {
+        if (!"uroven".equals(co)) Log.i("Mazlicek", "hlas: " + co);
         web.post(() -> web.evaluateJavascript(
                 String.format(Locale.ROOT, "window.onHlas&&onHlas('%s',%.3f)", co, uroven), null));
     }
 
     @Override
     protected void onPause() {
-        papousek.stop();
-        hlas("nelze", 0);
-        web.onPause();
+        // Dotaz na povolení mikrofonu apku jen krátce zakryje, kvůli němu mluvení nevypínat.
+        if (cekaVyska == 0) {
+            papousek.stop();
+            hlas("konci", 0);
+            web.onPause();
+        }
         super.onPause();
     }
 

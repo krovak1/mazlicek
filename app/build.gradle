@@ -13,7 +13,7 @@ android {
         targetSdk 35
         // minuty od začátku roku 2026: novější sestavení má vždy vyšší číslo, i když se sestaví jinde
         versionCode(((System.currentTimeMillis() - 1767225600000L) / 60000L).intValue())
-        versionName(System.getenv('VERZE') ?: '2.0.0')
+        versionName(System.getenv('VERZE') ?: '2.0.1')
     }
     signingConfigs {
         if (klic.heslo) release {

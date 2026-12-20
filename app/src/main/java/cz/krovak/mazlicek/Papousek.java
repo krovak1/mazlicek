@@ -66,21 +66,22 @@ class Papousek {
         try {
             if (r.getState() != AudioRecord.STATE_INITIALIZED) throw new IllegalStateException("mikrofon");
             r.startRecording();
+            ven.hlas("posloucham", 0);
             ArrayDeque<short[]> pred = new ArrayDeque<>();
             short[] zaznam = null;
             int delka = 0, ticho = 0, n = 0;
-            float sum = 0.006f;
+            float sum = 0.004f;
             while (bezi()) {
                 short[] b = new short[BLOK];
                 int c = r.read(b, 0, BLOK);
                 if (c <= 0) throw new IllegalStateException("cteni");
                 float s = sila(b, 0, c);
                 if (++n < 6) continue; // lupnutí po zapnutí
-                if (n % 3 == 0) ven.hlas("uroven", Math.min(1f, s * 7f));
+                if (n % 3 == 0) ven.hlas("uroven", Math.min(1f, s * 10f));
                 if (zaznam == null) {
                     pred.addLast(b);
                     if (pred.size() > 14) pred.removeFirst();
-                    if (s > Math.max(0.022f, sum * 3.2f)) {
+                    if (s > Math.max(0.011f, sum * 3.2f)) {
                         zaznam = new short[(MAX_BLOKU + 20) * BLOK];
                         for (short[] p : pred) { System.arraycopy(p, 0, zaznam, delka, BLOK); delka += BLOK; }
                     } else {
@@ -89,7 +90,7 @@ class Papousek {
                 } else {
                     System.arraycopy(b, 0, zaznam, delka, BLOK);
                     delka += BLOK;
-                    ticho = s < Math.max(0.014f, sum * 2f) ? ticho + 1 : 0;
+                    ticho = s < Math.max(0.007f, sum * 2f) ? ticho + 1 : 0;
                     if (ticho > TICHO_BLOKU || delka > MAX_BLOKU * BLOK)
                         return Arrays.copyOf(zaznam, Math.max(BLOK * 4, delka - Math.max(0, ticho - 4) * BLOK));
                 }

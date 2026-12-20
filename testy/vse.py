@@ -29,7 +29,7 @@ with hra(w,h,cas) as g:
     x,y=e("[(S.hr.medvidek.x)*W,(S.hr.medvidek.y)*RH]"); g.mouse.move(x,y); g.mouse.down(); g.mouse.move(x+70,y+6,steps=6); g.mouse.up(); ok(e("S.hr.medvidek.x*W")>x+40,'hračku jde přesunout')
     # mluvení
     if e("S.nast.mik"):
-        g.click('#bMik'); g.wait_for_function("M.mluvi",timeout=9000); W8(250); s('mluvi'); ok(e("Zvuk.stav().hraje")==False,'při mluvení je hudba ztichlá'); g.click('#bMik'); W8(700); ok(e("!M.mluvi&&Zvuk.stav().hraje"),'po vypnutí se hudba vrátí')
+        g.click('#bMik',force=True); g.wait_for_function("M.mluvi",timeout=9000); W8(250); s('mluvi'); ok(e("Zvuk.stav().hraje")==False,'při mluvení je hudba ztichlá'); g.click('#bMik',force=True); W8(700); ok(e("!M.mluvi&&Zvuk.stav().hraje"),'po vypnutí se hudba vrátí')
     # kuchyň
     nav('kuchyn'); e("P().jidlo=30"); W8(1300); s('kuchyn')
     b=g.locator('#tac .vec').nth(3).bounding_box(); x,y=b['x']+b['width']/2,b['y']+b['height']/2; g.mouse.move(x,y); g.mouse.down(); g.mouse.move(x,y-60,steps=4); m=B('pusa'); g.mouse.move(m[0]+50,m[1]+50,steps=6); g.mouse.move(*m,steps=3); g.mouse.up(); W8(650); s('jidlo'); ok(e("M.klip")=='jez','jí z tlapky'); W8(1700); ok(e("P().jidlo")>40,'jídlo se přičte')
