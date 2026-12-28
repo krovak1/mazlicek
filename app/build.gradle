@@ -6,11 +6,11 @@ if (klicSoubor.exists()) klicSoubor.withInputStream { klic.load(it) }
 
 android {
     namespace 'cz.krovak.mazlicek'
-    compileSdk 35
+    compileSdk 36
     defaultConfig {
         applicationId 'cz.krovak.mazlicek'
         minSdk 26
-        targetSdk 35
+        targetSdk 36
         // minuty od začátku roku 2026: novější sestavení má vždy vyšší číslo, i když se sestaví jinde
         versionCode(((System.currentTimeMillis() - 1767225600000L) / 60000L).intValue())
         versionName(System.getenv('VERZE') ?: '2.0.1')
