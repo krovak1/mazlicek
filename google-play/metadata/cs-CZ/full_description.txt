@@ -1,0 +1,12 @@
+Šest zvířátek, o která se dá pečovat. Bez reklam, bez nákupů, bez sledování a bez internetu.
+
+• Krmení, koupání, čištění zoubků, spaní a hlazení
+• Zvířátko zopakuje svým hláskem, co slyší
+• Deset miniher
+• Pokojíček, zahrádka, den, noc a roční období
+• Oblečky a vybavení za hvězdičky z her
+• Část pro rodiče s denním limitem hraní
+
+Zvířátko nikdy neumře ani neuteče, jen má hlad nebo je smutné.
+
+Aplikace je zdarma, bez reklam a nákupů. Zdrojový kód: github.com/krovak1/mazlicek
